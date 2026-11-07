@@ -3,6 +3,7 @@
 .Rprofile
 .Rbuildignore
 spcaMethods.Rproj
+.github
 README.Rmd
 *Compile_output*.txt
 CLAUDE.md
