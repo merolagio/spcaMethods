@@ -1,0 +1,758 @@
+#' Validate Inputs for SPCAFC
+#'
+#' Check user inputs for \code{spcafc()}. Copy of the validator of
+#' \code{spca2::spca()} with the added check of \code{fixed_cardinality}. It
+#' does not assign defaults, parse character options for C++, choose the
+#' backend, change index bases, or modify the data matrix; those steps are
+#' handled in \code{spcafc()}.
+#'
+#' @param M A numeric matrix or data frame without missing values.
+#' @param alpha A numeric scalar in \eqn{(0, 1]} or \code{NULL}.
+#' @param n_comps A nonnegative integer scalar or \code{NULL}.
+#' @param ncomp_by_cvexp A numeric scalar in \eqn{(0, 1]} or \code{NULL}.
+#' @param method A character vector or \code{NULL}; the first element must
+#'   start with \code{"u"}, \code{"c"}, or \code{"p"}.
+#' @param var_selection A character vector or \code{NULL}; the first element
+#'   must start with \code{"f"}, \code{"b"}, or \code{"s"}.
+#' @param objective A character vector or \code{NULL}; the first element must
+#'   start with \code{"r"} or \code{"c"}.
+#' @param intensive A logical scalar or \code{NULL}.
+#' @param fat_matrix A logical scalar or \code{NULL}.
+#' @param fixed_index_list A list of numeric or integer vectors, a factor, or
+#'   \code{NULL}. Indices are 1-based.
+#' @param center_data A logical scalar or \code{NULL}.
+#' @param scale_data A logical scalar or \code{NULL}.
+#' @param pm_weights A logical scalar or \code{NULL}.
+#' @param eps_pm_weights A positive numeric scalar or \code{NULL}.
+#' @param maxiter_pm_weights A positive integer scalar or \code{NULL}.
+#' @param pm_varsel A logical scalar or \code{NULL}.
+#' @param eps_pm_varsel A positive numeric scalar or \code{NULL}.
+#' @param maxiter_pm_varsel A positive integer scalar or \code{NULL}.
+#' @param fixed_cardinality \code{NULL}, a positive integer scalar, or a
+#'   vector of positive integers with one value for each component.
+#'
+#' @return Invisibly returns \code{TRUE} if all inputs are valid; otherwise,
+#'   throws an error.
+#' @noRd
+validate_spcafc_inputs =
+  function(M,
+           alpha,
+           n_comps,
+           ncomp_by_cvexp,
+           method,
+           var_selection,
+           objective,
+           intensive,
+           fat_matrix,
+           fixed_index_list,
+           center_data,
+           scale_data,
+           pm_weights,
+           eps_pm_weights,
+           maxiter_pm_weights,
+           pm_varsel,
+           eps_pm_varsel,
+           maxiter_pm_varsel,
+           fixed_cardinality) {
+
+    spca:::validate_no_na(
+      alpha = alpha,
+      n_comps = n_comps,
+      ncomp_by_cvexp = ncomp_by_cvexp,
+      method = method,
+      var_selection = var_selection,
+      objective = objective,
+      intensive = intensive,
+      fat_matrix = fat_matrix,
+      fixed_index_list = fixed_index_list,
+      center_data = center_data,
+      scale_data = scale_data,
+      pm_weights = pm_weights,
+      eps_pm_weights = eps_pm_weights,
+      maxiter_pm_weights = maxiter_pm_weights,
+      pm_varsel = pm_varsel,
+      eps_pm_varsel = eps_pm_varsel,
+      maxiter_pm_varsel = maxiter_pm_varsel,
+      fixed_cardinality = fixed_cardinality
+    )
+
+    spca:::validate_booleans_or_null(
+      intensive = intensive,
+      fat_matrix = fat_matrix,
+      center_data = center_data,
+      scale_data = scale_data,
+      pm_weights = pm_weights,
+      pm_varsel = pm_varsel
+    )
+    #data or covariance matrix
+    if (is.null(M))
+      stop("M cannot be NULL", call. = FALSE)
+
+    if (!is.matrix(M) && !is.data.frame(M))
+      stop("M must be a matrix or data.frame", call. = FALSE)
+
+    if (is.data.frame(M) && !all(vapply(M, is.numeric, logical(1))))
+      stop("all columns of M must be numeric", call. = FALSE)
+
+    if (is.matrix(M) && !is.numeric(M))
+      stop("M must be numeric", call. = FALSE)
+
+    if (length(dim(M)) != 2)
+      stop("M must be two-dimensional", call. = FALSE)
+
+    if (anyNA(M))
+      stop("M cannot contain missing values", call. = FALSE)
+
+    p = ncol(M)
+
+    #alpha
+    if (!is.null(alpha)) {
+      if (!is.numeric(alpha) || length(alpha) != 1 || is.na(alpha) ||
+          (alpha <= 0) || (alpha > 1))
+        stop("alpha must be NULL or a numeric scalar in (0, 1]", call. = FALSE)
+    }
+
+    #n_comps
+    if (!is.null(n_comps)) {
+      if (!spca:::is_int(n_comps) || length(n_comps) != 1 || (n_comps < 0))
+        stop("n_comps must be NULL or a nonnegative integer scalar",
+             call. = FALSE)
+    }
+    #n_comp_by_cvexp
+    if (!is.null(ncomp_by_cvexp)) {
+      if (!is.numeric(ncomp_by_cvexp) || length(ncomp_by_cvexp) != 1 ||
+          is.na(ncomp_by_cvexp) || (ncomp_by_cvexp <= 0) ||
+          (ncomp_by_cvexp > 1))
+        stop("n_comp_by_cvexp must be NULL or a numeric scalar in (0, 1]",
+             call. = FALSE)
+    }
+
+    if (is.null(n_comps) && is.null(ncomp_by_cvexp))
+      stop("specify either n_comps or ncomp_by_cvexp", call. = FALSE)
+    if (!is.null(method)) {
+      if (!is.character(method) || length(method) < 1 || anyNA(method))
+        stop("method must be NULL or a character vector without missing values",
+             call. = FALSE)
+
+      if (!(tolower(substr(trimws(method[1]), 1, 1)) %in% c("c", "p", "u")))
+        stop("method must start with one of c, p or u", call. = FALSE)
+    }
+
+    #variable selection
+    if (!is.null(var_selection)) {
+      if (!is.character(var_selection) || (length(var_selection) < 1) ||
+          anyNA(var_selection))
+        stop("var_selection must be NULL or a character vector", call. = FALSE)
+
+      var_selection_check = tolower(substr(trimws(var_selection[1]), 1, 1))
+      if (!(var_selection_check %in% c("f", "b", "s")))
+        stop("var_selection must start with one of f, b, or s", call. = FALSE)
+    }
+    # objective
+    if (!is.null(objective)) {
+      if (!is.character(objective) || (length(objective) < 1) ||
+          anyNA(objective))
+        stop("objective must be NULL or a character vector", call. = FALSE)
+
+      stop_check = tolower(substr(trimws(objective[1]), 1, 1))
+      if (!(stop_check %in% c("r", "c")))
+        stop("objective must start with one of r or c", call. = FALSE)
+    }
+    #intensive
+    if (!is.null(intensive) && !spca:::is_boolean(intensive))
+      stop("intensive must be NULL, TRUE, or FALSE", call. = FALSE)
+
+    #fixed indices
+    if (!is.null(fixed_index_list)) {
+
+      if (!(is.list(fixed_index_list) || is.factor(fixed_index_list))) {
+        stop("fixed_index_list must be NULL, a list indexing the variables
+        in each group or a factor",
+             call. = FALSE)
+      }
+
+      if (is.list(fixed_index_list)) {
+        fixed_index_list_check = fixed_index_list
+        if (!is.null(n_comps) && n_comps > 0L &&
+            length(fixed_index_list_check) > n_comps)
+          fixed_index_list_check = fixed_index_list_check[seq_len(n_comps)]
+
+        for (j in seq_along(fixed_index_list_check)) {
+          ind_j = fixed_index_list_check[[j]]
+          if (is.null(ind_j) || length(ind_j) == 0L)
+            next
+          if (!is.numeric(ind_j) || !is.atomic(ind_j))
+            stop("each nonempty element of fixed_index_list must be a numeric
+                 or integer vector", call. = FALSE)
+          if (any(!is.finite(ind_j)) || any(ind_j != floor(ind_j)))
+            stop("fixed_index_list must contain finite integer-valued indices",
+                 call. = FALSE)
+          if (any(ind_j < 1L) || any(ind_j > p))
+            stop("fixed_index_list indices must be between 1 and the number
+                 of variables", call. = FALSE)
+        }
+      } else {
+        if (length(fixed_index_list) != p)
+          stop("a factor supplied as fixed_index_list must have one entry per
+               variable", call. = FALSE)
+      }
+    }
+
+    #center and scale data
+    if (!is.null(center_data) && !spca:::is_boolean(center_data))
+      stop("center_data must be NULL, TRUE, or FALSE", call. = FALSE)
+
+    if (!is.null(scale_data) && !spca:::is_boolean(scale_data))
+      stop("scale_data must be NULL, TRUE, or FALSE", call. = FALSE)
+
+    #power method
+    if (!is.null(pm_weights) && !spca:::is_boolean(pm_weights))
+      stop("pm_weights must be NULL, TRUE, or FALSE", call. = FALSE)
+
+    if (!is.null(eps_pm_weights)) {
+      if (!is.numeric(eps_pm_weights) || length(eps_pm_weights) != 1 ||
+          is.na(eps_pm_weights) || (eps_pm_weights <= 0))
+        stop("eps_pm_weights must be NULL or a positive numeric scalar",
+             call. = FALSE)
+    }
+
+    if (!is.null(maxiter_pm_weights)) {
+      if (!spca:::is_int(maxiter_pm_weights) ||
+          length(maxiter_pm_weights) != 1 || (maxiter_pm_weights < 1))
+        stop("maxiter_pm_weights must be NULL or a positive integer",
+             call. = FALSE)
+    }
+
+    if (!is.null(pm_varsel) && !spca:::is_boolean(pm_varsel))
+      stop("pm_varsel must be NULL, TRUE, or FALSE", call. = FALSE)
+
+    if (!is.null(eps_pm_varsel)) {
+      if (!is.numeric(eps_pm_varsel) || length(eps_pm_varsel) != 1 ||
+          is.na(eps_pm_varsel) || (eps_pm_varsel <= 0))
+        stop("eps_pm_varsel must be NULL or a positive numeric scalar",
+             call. = FALSE)
+    }
+
+    if (!is.null(maxiter_pm_varsel)) {
+      if (!spca:::is_int(maxiter_pm_varsel) ||
+          length(maxiter_pm_varsel) != 1 || (maxiter_pm_varsel < 1))
+        stop("maxiter_pm_varsel must be NULL or a positive integer scalar",
+             call. = FALSE)
+    }
+
+    #fixed cardinality (added with respect to spca2::spca)
+    if (!is.null(fixed_cardinality)) {
+      if (!is.numeric(fixed_cardinality) || length(fixed_cardinality) < 1 ||
+          any(!is.finite(fixed_cardinality)) ||
+          any(fixed_cardinality != floor(fixed_cardinality)) ||
+          any(fixed_cardinality < 1))
+        stop("fixed_cardinality must be NULL, a positive integer, or a vector
+             of positive integers", call. = FALSE)
+
+      if (any(fixed_cardinality > p))
+        stop("fixed_cardinality cannot exceed the number of variables",
+             call. = FALSE)
+
+      if (length(fixed_cardinality) > 1) {
+        if (is.null(n_comps) || n_comps == 0L)
+          stop("a vector fixed_cardinality requires n_comps", call. = FALSE)
+        if (length(fixed_cardinality) != n_comps)
+          stop("fixed_cardinality must be a single integer or have one value
+               for each component", call. = FALSE)
+      }
+    }
+
+    invisible(TRUE)
+  }
+
+#spcafc=========================
+#' Compute LS-SPCA Components with Fixed Cardinality
+#'
+#' Compute least squares sparse principal components (LS-SPCA) as
+#' \code{spca2::spca()} does, with the option of fixing the number of variables
+#' of each component. It is a copy of the \code{spca2} code with the added
+#' argument \code{fixed_cardinality}, and returns the same object. It is meant
+#' for comparing LS-SPCA with methods that need the cardinality as input.
+#'
+#' @param M A numeric matrix or data frame. If \code{M} is square, it is treated
+#'   as a covariance/correlation matrix and the tall backend is used. Otherwise,
+#'   \code{M} is treated as an \eqn{n \times p} data matrix.
+#' @param n_comps A nonnegative integer scalar or \code{NULL} (default
+#'   \code{NULL}). Number of components to compute. If \code{NULL},
+#'   \code{ncomp_by_cvexp} is used to determine the number of components. At
+#'   least one of \code{n_comps} and \code{ncomp_by_cvexp} must be supplied.
+#' @param alpha A numeric scalar in \eqn{(0, 1]} (default \code{0.95}). Target
+#'   retained proportion used by variable selection. It is not used for the
+#'   components with a fixed cardinality.
+#' @param ncomp_by_cvexp A numeric scalar in \eqn{(0, 1]} or \code{NULL}
+#'   (default \code{NULL}). If \code{n_comps = NULL}, components are computed
+#'   until cumulative variance explained reaches this value.
+#' @param method A character vector (default first element \code{"cspca"}).
+#'   LS-SPCA variant. Accepted values are \code{"cspca"}, \code{"uspca"}, and
+#'   \code{"pspca"}; only the first letter is used.
+#' @param var_selection A character vector (default first element
+#'   \code{"fwd"}). Variable-selection algorithm. Values starting with
+#'   \code{"f"} use forward selection, values starting with \code{"b"} use
+#'   backward elimination, and values starting with \code{"s"} use
+#'   forward-stepwise selection. Fixed cardinality requires forward selection.
+#' @param objective A character vector (default \code{"cvexp"} for all
+#'   components). Stopping criterion for variable selection. Values starting
+#'   with \code{"r"} use the squared-correlation criterion; values starting
+#'   with \code{"c"} use cumulative variance explained. With a fixed
+#'   cardinality it only affects the order in which variables are selected.
+#' @param intensive A logical value (default \code{FALSE}). If \code{TRUE}, the
+#'   tall backend uses intensive forward CVEXP selection. This option is not
+#'   available for fat matrices or with \code{fixed_cardinality}.
+#' @param fat_matrix A logical value or \code{NULL} (default \code{NULL}). If
+#'   \code{NULL}, data matrices with more columns than rows use the fat backend,
+#'   and all other inputs use the tall backend. If \code{TRUE}, the fat backend
+#'   is requested. If \code{FALSE}, the tall backend is used.
+#' @param fixed_index_list A list of integer-valued vectors, a factor, or
+#'   \code{NULL} (default \code{NULL}). Each list element gives the fixed
+#'   variable indices for the corresponding component. A \code{NULL} or empty
+#'   element requests variable selection for that component. Indices are
+#'   1-based. See \code{spca2::spca()} for details. A component cannot have
+#'   both fixed indices and a fixed cardinality.
+#' @param center_data A logical value (default \code{FALSE}). If \code{TRUE},
+#'   center data-matrix columns before fitting. Ignored when \code{M} is treated
+#'   as a covariance/correlation matrix.
+#' @param scale_data A logical value (default \code{FALSE}). If \code{TRUE},
+#'   scale data-matrix columns before fitting. Ignored when \code{M} is treated
+#'   as a covariance/correlation matrix.
+#' @param pm_weights A logical value (default \code{TRUE}). If \code{TRUE},
+#'   compute the leading eigenvectors of the (deflated) covariance matrix
+#'   with the Spectra truncated eigensolver. If \code{FALSE}, use a full dense
+#'   eigendecomposition.
+#' @param eps_pm_weights Ignored; kept for backward compatibility (default
+#'   \code{1e-4}).
+#' @param maxiter_pm_weights Ignored; kept for backward compatibility (default
+#'   \code{1000}).
+#' @param pm_varsel A logical value (default \code{TRUE}). If \code{TRUE},
+#'   the generalized eigenproblems inside variable selection are solved with
+#'   Spectra for subsets of 25 or more variables and with a dense
+#'   eigendecomposition for smaller subsets. If \code{FALSE}, a dense
+#'   eigendecomposition is always used.
+#' @param eps_pm_varsel Ignored; kept for backward compatibility (default
+#'   \code{1e-4}).
+#' @param maxiter_pm_varsel Ignored; kept for backward compatibility (default
+#'   \code{500}).
+#' @param fixed_cardinality \code{NULL}, a positive integer, or a vector of
+#'   positive integers (default \code{NULL}). If \code{NULL}, the number of
+#'   variables of each component is determined by \code{alpha}, as in
+#'   \code{spca2::spca()}. A single integer is used for all components; a
+#'   vector must have one value for each component and requires
+#'   \code{n_comps}. A component with cardinality \eqn{k} has the first
+#'   \eqn{k} variables of the forward selection path, so that the selection
+#'   is the one that \code{spca2::spca()} would make if stopped at \eqn{k}
+#'   variables, given the previous components. Values cannot exceed the number
+#'   of variables (tall backend) or \eqn{n - 1} (fat backend), and, for
+#'   uncorrelated components, cannot be smaller than the component order.
+#'
+#' @details Only forward selection (\code{var_selection = "fwd"},
+#'   \code{intensive = FALSE}) can be used with \code{fixed_cardinality}. With
+#'   \code{fixed_cardinality = NULL} the function gives the same results as
+#'   \code{spca2::spca()}. The lists \code{indices} and \code{weights_list} of
+#'   the output are in selection order, so the first \eqn{k} indices of a
+#'   component are the variables selected up to cardinality \eqn{k}.
+#'
+#' @return An object of class \code{spca}, as returned by
+#'   \code{spca2::spca()}. The element \code{cardinality} contains the
+#'   cardinalities of the components.
+#'
+#' @examples
+#' set.seed(1)
+#' X = scale(matrix(rnorm(200 * 12), 200, 12), TRUE, FALSE)
+#' # three components with 4 variables each
+#' fit = spcafc(X, n_comps = 3, fixed_cardinality = 4)
+#' fit$cardinality
+#' # different cardinalities
+#' fit = spcafc(X, n_comps = 3, fixed_cardinality = c(2, 4, 6))
+#' fit$indices
+#' @export
+spcafc = function(M,
+                  n_comps = NULL,
+                  alpha = 0.95,
+                  ncomp_by_cvexp = NULL,
+                  method =  c("cspca", "uspca", "pspca"),
+                  var_selection = c("fwd", "bkw", "step"),
+                  objective = c("cvexp", "r2"),
+                  intensive = FALSE,
+                  fat_matrix = NULL,
+                  fixed_index_list = NULL,
+                  center_data = FALSE,
+                  scale_data = FALSE,
+                  pm_weights = TRUE,
+                  eps_pm_weights = 1e-4,
+                  maxiter_pm_weights = 1000,
+                  pm_varsel = TRUE,
+                  eps_pm_varsel = 1e-4,
+                  maxiter_pm_varsel = 500,
+                  fixed_cardinality = NULL) {
+
+  validate_spcafc_inputs(M = M,
+                         alpha = alpha,
+                         n_comps = n_comps,
+                         ncomp_by_cvexp = ncomp_by_cvexp,
+                         method = method,
+                         var_selection = var_selection,
+                         objective = objective,
+                         intensive = intensive,
+                         fat_matrix = fat_matrix,
+                         fixed_index_list = fixed_index_list,
+                         center_data = center_data,
+                         scale_data = scale_data,
+                         pm_weights = pm_weights,
+                         eps_pm_weights = eps_pm_weights,
+                         maxiter_pm_weights = maxiter_pm_weights,
+                         pm_varsel = pm_varsel,
+                         eps_pm_varsel = eps_pm_varsel,
+                         maxiter_pm_varsel = maxiter_pm_varsel,
+                         fixed_cardinality = fixed_cardinality)
+
+  if (is.data.frame(M))
+    M = as.matrix(M)
+
+  n = nrow(M)
+  p = ncol(M)
+
+  var_names = colnames(M)
+  if (is.null(var_names)) var_names = paste0("V", seq_len(ncol(M)))
+
+  method_cpp = tolower(substr(trimws(method[1]), 1, 1))
+
+  var_selection = switch(tolower(substr(trimws(var_selection[1]), 1, 1)),
+                         "f" = "fwd",
+                         "b" = "bkw",
+                         "s" = "step")
+  objective = switch(tolower(substr(trimws(objective[1]), 1, 1)),
+                     "r" = "r2",
+                     "c" = "cvexp")
+  if (intensive) {
+    if (var_selection != "fwd") {
+      stop("Intensive variable selection is only implemented for forward
+           selection", call. = FALSE)
+    }
+    if (objective == "r2") {
+      stop("Intensive variable selection is not implemented for
+           objective = 'r2'", call. = FALSE)
+    }
+  }
+  if (!is.null(fixed_cardinality)) {
+    if (var_selection != "fwd")
+      stop("fixed_cardinality requires var_selection = 'fwd'", call. = FALSE)
+    if (intensive)
+      stop("fixed_cardinality is not available with intensive = TRUE",
+           call. = FALSE)
+  }
+
+  var_selection_cpp = switch(var_selection,
+                             "fwd" = 0,
+                             "bkw" = 1,
+                             "step" = 2)
+
+  objective_cpp = switch(objective,
+                         "r2" = 0,
+                         "cvexp" = 1)
+  is_symM = spca:::is_symmetric_fast(M)
+
+  is_datamatrix_M = TRUE
+  if ((n == p) && is_symM)
+    is_datamatrix_M = FALSE
+
+  if (is.null(fat_matrix)) {
+    fat_matrix = (is_datamatrix_M && (n < p))
+  }
+
+  if (isTRUE(fat_matrix)) {
+    if (!is_datamatrix_M) {
+      warning("fat_matrix = TRUE ignored because the input is a
+              covariance/correlation matrix; using the tall backend")
+      use_fat_backend = FALSE
+    } else if (n < p) {
+      use_fat_backend = TRUE
+    } else {
+      warning("fat_matrix = TRUE ignored because the data matrix is not fat;
+              using the tall backend")
+      use_fat_backend = FALSE
+    }
+  } else {
+    use_fat_backend = FALSE
+    if (is_datamatrix_M && (n < p))
+      warning("fat_matrix = FALSE forces the tall backend on a fat data matrix;
+              X'X may be singular")
+  }
+
+  if (use_fat_backend) {
+    if (intensive) {
+      stop("Intensive variable selection not implemented for fat matrices.")
+    }
+    if (var_selection != "fwd") {
+      stop(paste("var_selection", var_selection,
+                 "is not implemented for fat matrices"),
+           call. = FALSE)
+    }
+  }
+
+  max_n_comps = if (use_fat_backend) n else p
+
+  fixed_n_comps = !is.null(n_comps)
+
+  if (is.null(n_comps)) {
+    if (is.null(ncomp_by_cvexp))
+      stop("one of n_comps and ncomp_by_cvexp must have a numeric value")
+    if (ncomp_by_cvexp < 1) {
+      n_comps = 0L
+      ncomps_cpp = max_n_comps
+    }
+    else {
+      n_comps = max_n_comps
+      ncomps_cpp = max_n_comps
+    }
+  } else {
+    n_comps = as.integer(n_comps)
+    ncomps_cpp = n_comps
+    ncomp_by_cvexp = 1
+  }
+
+  # fixed cardinality: one value for each component, expanded if a scalar
+  fixed_card_cpp = NULL
+  if (!is.null(fixed_cardinality))
+    fixed_card_cpp = as.integer(rep_len(fixed_cardinality, ncomps_cpp))
+
+  indvec_in = NULL
+  cardvec_in = NULL
+
+  if (is.factor(fixed_index_list))
+    fixed_index_list = spca:::fac2list(fixed_index_list)
+
+  if (!is.null(fixed_index_list)) {
+    if (length(fixed_index_list) > ncomps_cpp) {
+      warning("fixed_index_list has more elements than the number of
+              components; extra elements are ignored", call. = FALSE)
+      fixed_index_list = fixed_index_list[seq_len(ncomps_cpp)]
+    }
+
+    for (j in seq_along(fixed_index_list)) {
+      ind_j = fixed_index_list[[j]]
+      if (is.null(ind_j) || length(ind_j) == 0L)
+        next
+      unique_ind_j = unique(ind_j)
+      if (length(unique_ind_j) < length(ind_j)) {
+        warning(paste0("duplicate indices removed from fixed_index_list
+                       component ", j), call. = FALSE)
+        fixed_index_list[[j]] = unique_ind_j
+      }
+    }
+
+    indvec_in = as.integer(unlist(fixed_index_list, use.names = FALSE)) - 1L
+    cardvec_in = lengths(fixed_index_list)
+
+    fixed_components = which(cardvec_in > 0L)
+    if ((method_cpp == "u") &&
+        any(cardvec_in[fixed_components] < fixed_components))
+      stop("for uspca components need cardinality not less than component
+           order")
+  }
+  if (use_fat_backend && (var_selection_cpp != 0)) {
+    warning("Only forward variable selection for fat matrices is available.
+            Switching to that ", call. = FALSE)
+    var_selection_cpp = 0
+  }
+  if (use_fat_backend && intensive) {
+    warning("intensive is currently available only for tall matrices",
+            call. = FALSE)
+    intensive = FALSE
+  }
+  if (intensive && (objective_cpp != 1)) {
+    warning("intensive search requires objective = cvexp. Switching to that.",
+            call. = FALSE)
+    objective_cpp = 1
+  }
+  ##  X = M
+  if (is_datamatrix_M) {
+    if (any(abs(colMeans(M)) > 1e-4)) {
+      warning("Centering column means to zero")
+      center_data = TRUE
+    }
+    if (center_data || scale_data) {
+      M = spca:::standardize_data(M, center_data, scale_data)
+    }
+    if (n < 2)
+      stop("a data matrix needs at least two rows", call. = FALSE)
+    # covariance (correlation if scaled) matrix: X'X / (n - 1)
+    if (!use_fat_backend)
+      S = spca:::ata(M) / (n - 1)
+  } else
+    if (!use_fat_backend) {
+      S = M
+    }
+  if (use_fat_backend) {
+    # the fat backend works with X X'; passing X / sqrt(n - 1) gives
+    # X X' / (n - 1). The scores are rescaled to X a below.
+    spout = lsspcaTfcC(X = M / sqrt(n - 1),
+                       ncomps = n_comps,
+                       stop_criterion = objective_cpp,
+                       exact_cvexp = FALSE,
+                       alpha = alpha,
+                       ncompbycvexp = ncomp_by_cvexp,
+                       method = method_cpp,
+                       indvec_in = indvec_in,
+                       cardvec_in = cardvec_in,
+                       PMPC = pm_weights,
+                       PMS = pm_varsel,
+                       epsPMPC = eps_pm_weights,
+                       epsPMS = eps_pm_varsel,
+                       maxiterPMPC = maxiter_pm_weights,
+                       maxiterPMS = maxiter_pm_varsel,
+                       rank_tol = 0.0,
+                       fixed_card_in = fixed_card_cpp)
+  } else {
+    ## TALL_MATRIX BACKEND
+    selection_method_cpp = var_selection_cpp
+    if (intensive)
+      selection_method_cpp = 3
+
+    spout = lsspcafcC(S = S,
+                      ncomps = n_comps,
+                      selection_method = selection_method_cpp,
+                      stop_criterion = objective_cpp,
+                      exact_cvexp = FALSE,
+                      alpha = alpha,
+                      ncompbycvexp = ncomp_by_cvexp,
+                      method = method_cpp,
+                      indvec_in = indvec_in,
+                      cardvec_in = cardvec_in,
+                      PMPC = pm_weights,
+                      PMS = pm_varsel,
+                      epsPMPC = eps_pm_weights,
+                      epsPMS = eps_pm_varsel,
+                      maxiterPMPC = maxiter_pm_weights,
+                      maxiterPMS = maxiter_pm_varsel,
+                      rank_tol = 0.0,
+                      fixed_card_in = fixed_card_cpp)
+  }
+
+  if (fixed_n_comps && (spout$ncomps != n_comps))
+    warning(paste("the number of components computed is", spout$ncomps))
+
+  if (is.null(spout$weights)) {
+    stop("backend output does not contain weights", call. = FALSE)
+  }
+
+  if (is.null(spout$card)) {
+    stop("backend output does not contain component cardinalities",
+         call. = FALSE)
+  }
+
+  if (is.null(spout$ind))
+    stop("backend output does not contain selected indices", call. = FALSE)
+
+  ## weights=============
+
+  # methods take weights to be a matrix
+  if (is.vector(spout$weights))
+    spout$weights = matrix(spout$weights, ncol = 1)
+
+  rownames(spout$weights) = var_names
+  colnames(spout$weights) = paste0("sPC", 1:spout$ncomps)
+
+  #contributions =====================
+  contributions = spca:::make_contributions(spout$weights)
+  # spca methods take contributions to be a matrix
+  if (is.vector(contributions))
+    contributions = matrix(contributions, ncol = 1)
+  dimnames(contributions) = dimnames(spout$weights)
+
+  # Preserve backend selection order and matching weights at the R/C++
+  # boundary.
+  weights_list = spout$weightlist
+  if (is.null(weights_list)) {
+    weights_list = lapply(seq_len(spout$ncomps), function(i, A) {
+      A[spout$ind[[i]], i]
+    }, A = spout$weights)
+  }
+  names(weights_list) = colnames(contributions)
+  names(spout$ind) = colnames(contributions)
+
+  for (i in seq_along(weights_list)) {
+    names(weights_list[[i]]) = var_names[spout$ind[[i]]]
+  }
+
+  n_comps_input = n_comps
+  n_comps = spout$ncomps
+
+  ## modifying values from lsspcafcC
+  if (is.null(spout$totvar))
+    spout$totvar = sum(spout$vexpPC)
+  spout$vexp = spout$vexp / spout$totvar
+  spout$cvexp = spout$cvexp / spout$totvar
+  spout$vexpPC = spout$vexpPC / spout$totvar
+
+  vexpPC = spout$vexpPC[1:n_comps]
+  rvexp =  spout$vexp / vexpPC[1:n_comps]
+  rcvexp = spout$cvexp / cumsum(vexpPC[1:n_comps])
+  spc_cor = spout$cor_comps
+  dimnames(spc_cor) = list(paste0("sPC", seq_len(spout$ncomps)),
+                           paste0("sPC", seq_len(spout$ncomps)))
+
+  parameters = list(
+    method = ifelse(method_cpp == "c", "cspca",
+                    ifelse(method_cpp == "u", "uspca", "pspca")),
+    var_selection = var_selection,
+    objective = objective,
+    intensive = intensive,
+    fat_matrix = use_fat_backend
+  )
+
+  # OUTPUT =================
+
+  out = list(weights = spout$weights,
+             contributions = contributions,
+             n_comps = spout$ncomps,
+             cardinality = spout$card,
+             vexp = spout$vexp,
+             vexp_pc = spout$vexpPC[1:n_comps],
+             cvexp = spout$cvexp,
+             rvexp = rvexp,
+             rcvexp = rcvexp,
+             cor_with_pc = spout$r,
+             spc_cor = spc_cor,
+             tot_var = spout$totvar,
+             weights_list = weights_list,
+             indices = spout$ind
+  )
+  if (use_fat_backend) {
+    out$scores = spout$scores * sqrt(n - 1)
+    out$parameters = parameters
+    out$time_wall = sum(spout$Time_wall)
+    out$time_colnames = spout$Time_colnames
+    out$setup_wall = spout$setup_wall
+    out$setup_cpu = spout$setup_cpu
+    out$time_unit_raw = spout$time_unit_raw
+  }
+  else {
+    if ((is_datamatrix_M)) {
+      out$scores = spca:::make_scores(M, spout$weights[, seq_len(spout$ncomps),
+                                                       drop = FALSE])
+      colnames(out$scores) = paste0("sPC", seq_len(spout$ncomps))
+    }
+    else {
+      out$scores = NULL
+    }
+
+    out$parameters = parameters
+    colnames(spout$Time) = spout$Time_colnames
+    out$time = spout$Time
+    out$time_vec = spout$timevec
+    out$time_comp = spout$timecomp
+  }
+  if (use_fat_backend) {
+    out$cpp_time_wall = sum(spout$Time_wall)
+  } else {
+    out$cpp_time_wall = spout$Time
+  }
+
+  out$call = match.call()
+  class(out) = c("spca", class(out))
+  return(out)
+}

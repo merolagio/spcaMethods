@@ -41,3 +41,11 @@ pevCovC <- function(W, S) {
     .Call('_spcaMethods_spca_zou_seq_cpp', PACKAGE = 'spcaMethods', X, K, card, lambda, alpha, max_iter, eps_conv, max_steps)
 }
 
+lsspcaTfcC <- function(X, ncomps = 0L, stop_criterion = 0L, exact_cvexp = FALSE, alpha = 0.95, ncompbycvexp = 0.95, method = as.character( c("c")), indvec_in = NULL, cardvec_in = NULL, PMPC = FALSE, PMS = FALSE, epsPMPC = 1E-5, epsPMS = 1E-7, maxiterPMPC = 300L, maxiterPMS = 200L, rank_tol = 0.0, fixed_card_in = NULL) {
+    .Call('_spcaMethods_lsspcaTfcC', PACKAGE = 'spcaMethods', X, ncomps, stop_criterion, exact_cvexp, alpha, ncompbycvexp, method, indvec_in, cardvec_in, PMPC, PMS, epsPMPC, epsPMS, maxiterPMPC, maxiterPMS, rank_tol, fixed_card_in)
+}
+
+lsspcafcC <- function(S, ncomps = 0L, selection_method = 0L, stop_criterion = 0L, exact_cvexp = FALSE, alpha = 0.95, ncompbycvexp = 0.95, method = as.character( c("c")), indvec_in = NULL, cardvec_in = NULL, PMPC = FALSE, PMS = FALSE, epsPMPC = 1E-5, epsPMS = 1E-7, maxiterPMPC = 100L, maxiterPMS = 200L, rank_tol = 0.0, fixed_card_in = NULL) {
+    .Call('_spcaMethods_lsspcafcC', PACKAGE = 'spcaMethods', S, ncomps, selection_method, stop_criterion, exact_cvexp, alpha, ncompbycvexp, method, indvec_in, cardvec_in, PMPC, PMS, epsPMPC, epsPMS, maxiterPMPC, maxiterPMS, rank_tol, fixed_card_in)
+}
+
