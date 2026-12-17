@@ -57,7 +57,8 @@ inline double kth_smallest_abs(const VectorXd& y, int n_zeros) {
 
 // Leading left singular vector u of the residual R, from the Gram matrix of R
 // on the smaller side (G0 is the Gram matrix of X on that side).
-VectorXd start_vector(const Residual& R, const MatrixXd& G0, bool wide) {
+VectorXd start_vector(const Residual& R, const MatrixXd& G0, bool wide,
+                      double& sigma1) {
   const MapMat& X = R.X;
   MatrixXd G = G0;
   const Index k = R.k;
@@ -78,6 +79,7 @@ VectorXd start_vector(const Residual& R, const MatrixXd& G0, bool wide) {
   }
   Eigen::SelfAdjointEigenSolver<MatrixXd> es(G);
   const Index top = G.rows() - 1;                    // eigenvalues ascending
+  sigma1 = std::sqrt(std::max(0.0, es.eigenvalues()(top)));
   if (wide) return es.eigenvectors().col(top);
   VectorXd Xv(X.rows());
   R.mul(es.eigenvectors().col(top), Xv);
@@ -138,7 +140,7 @@ double cpev(const MapMat& X, const MatrixXd& V, double totvar) {
 Rcpp::List spca_rsvd_cpp(const Eigen::Map<Eigen::MatrixXd> X,
                          const Eigen::Map<Eigen::VectorXi> n_zeros,
                          const Eigen::Map<Eigen::VectorXi> grid, double drop,
-                         int iter_max, double eps) {
+                         int iter_max, double eps, bool gu_deflation = false) {
   const Index n = X.rows(), p = X.cols(), m = n_zeros.size();
   const Index ng = grid.size();
   const bool wide = n <= p;
@@ -153,7 +155,8 @@ Rcpp::List spca_rsvd_cpp(const Eigen::Map<Eigen::MatrixXd> X,
 
   for (Index c = 0; c < m; ++c) {
     // 1. start: leading singular vector of the residual
-    const VectorXd u0 = start_vector(R, G0, wide);
+    double sigma1;
+    const VectorXd u0 = start_vector(R, G0, wide, sigma1);
     int nz = n_zeros(c);
     if (ng) {
       // Algorithm 3: CPEV of the first c + 1 PCs for each j in grid
@@ -179,6 +182,12 @@ Rcpp::List spca_rsvd_cpp(const Eigen::Map<Eigen::MatrixXd> X,
     iterations[c] = f.iter;
     zeros[c] = nz;
     cpev_k(c) = cpev(X, V.leftCols(c + 1), totvar);
+    // Guerra-Urzola scales the sparse direction by the leading singular
+    // value of this residual before subtracting the rank-one term.
+    if (gu_deflation) {
+      d(c) = sigma1;
+      f.v = sigma1 * V.col(c);
+    }
     R.deflate(f.u, f.v);
   }
   return Rcpp::List::create(Rcpp::Named("V") = V,

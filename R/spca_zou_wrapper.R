@@ -19,6 +19,8 @@
 #'   \code{n_comps}.
 #' @param gram optional covariance or correlation matrix, used instead of \code{X}
 #'   (\code{type = "Gram"} in \pkg{elasticnet}): \code{X} is then its square root.
+#'   Negative eigenvalues within rounding tolerance are set to zero.
+#'   More negative eigenvalues cause an error.
 #' @param lambda ridge penalty (\eqn{\lambda_2}, SpaSM's \code{delta}). 0 gives the
 #'   lasso. Use \code{\link{spca_soft}} for \code{lambda = Inf}.
 #' @param sparse \code{"penalty"} or \code{"varnum"}, as in \pkg{elasticnet}.
@@ -74,13 +76,15 @@ spca_zou = function(X = NULL, n_comps = 1L, para, gram = NULL, lambda = 1e-6,
   tryCatch({
   sparse = match.arg(sparse)
   if (!is.null(gram)) {
-    e = spca:::eigen_sym(gram)
-    d = (e$values + abs(e$values)) / 2
-    X = e$vectors %*% (sqrt(d) * t(e$vectors))   # elasticnet rootmatrix()
+    X = gramRootC(.matrix_double(gram))
   } else {
     if (is.null(X)) stop("give X or gram")
     if (is.data.frame(X)) X = as.matrix(X)
-    if (center || scale) X = base::scale(X, center = center, scale = scale)
+    if (center || scale) {
+      dn = dimnames(X)
+      X = scaleC(.matrix_double(X), center = center, scale = scale)
+      dimnames(X) = dn
+    }
     if (!is.double(X)) storage.mode(X) = "double"
   }
   if (anyNA(X)) stop("X must not contain missing values")
@@ -123,7 +127,9 @@ spca_zou = function(X = NULL, n_comps = 1L, para, gram = NULL, lambda = 1e-6,
 #'   weights; a non-negative value is the soft threshold. Recycled to length
 #'   \code{n_comps}.
 #' @param gram optional cross-product matrix \eqn{X'X}, used instead of \code{X}
-#'   (MEDA takes \eqn{X = V |D|^{1/2} V'} from its eigendecomposition).
+#'   via its positive semidefinite square root.
+#'   Negative eigenvalues within rounding tolerance are set to zero.
+#'   More negative eigenvalues cause an error.
 #' @param tol stopping tolerance (MEDA default 1e-15).
 #' @param max_iter maximum number of iterations (MEDA default 1000).
 #'
@@ -148,8 +154,7 @@ spca_soft = function(X = NULL, n_comps = 1L, stop, gram = NULL, tol = 1e-15,
                      max_iter = 1000L) {
   tryCatch({
   if (!is.null(gram)) {
-    e = eigen(gram, symmetric = TRUE)
-    X = e$vectors %*% (sqrt(abs(e$values)) * t(e$vectors))
+    X = gramRootC(.matrix_double(gram))
   } else {
     if (is.null(X)) base::stop("give X or gram")
     if (is.data.frame(X)) X = as.matrix(X)

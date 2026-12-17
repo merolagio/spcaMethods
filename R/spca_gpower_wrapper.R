@@ -53,6 +53,15 @@
 #' @param init optional \eqn{p \times (n_comps - 1)} matrix used, together with the
 #'   variable of largest norm, to start the block algorithm. By default it is
 #'   drawn with \code{rnorm}, so \code{set.seed()} makes results reproducible.
+#' @param initialization Sequential starts for either penalty. \code{"maxnorm"}
+#'   uses the largest-norm column after each deflation. \code{"pca"} uses
+#'   successive left singular vectors of the original X, without additional
+#'   centering or scaling (Guerra-Urzola et al. with the l1 penalty).
+#'   \code{"user"} uses the columns of \code{initial_vectors}.
+#'   For block extraction use \code{init} instead.
+#' @param initial_vectors Numeric matrix with nrow(X) rows and n_comps
+#'   finite, nonzero columns. Required only for \code{"user"}. Each column
+#'   is normalized internally.
 #' @param iter_max maximum number of iterations.
 #' @param eps tolerance on the relative change of the objective.
 #'
@@ -79,7 +88,7 @@
 #'
 #' @examples
 #' \dontrun{
-#' Rcpp::sourceCpp("gpower_byref.cpp")   # not needed when built as a package
+#' Rcpp::sourceCpp("gpower_byref2.cpp")   # not needed when built as a package
 #' set.seed(1)
 #' X = scale(matrix(rnorm(100 * 40), 100), scale = FALSE)
 #' fit = gpower(X, rho = 0.2, n_comps = 3, penalty = "l1")
@@ -92,7 +101,9 @@
 gpower = function(X, rho, n_comps = 1L, penalty = c("l1", "l0"),
                   block = FALSE, mu = rep(1, n_comps),
                   rho_scale = c("colnorm", "matlab"),
-                  init = NULL, iter_max = 1000L, eps = 1e-4) {
+                  init = NULL, iter_max = 1000L, eps = 1e-4,
+                  initialization = c("maxnorm", "pca", "user"),
+                  initial_vectors = NULL) {
   tryCatch({
   penalty = match.arg(penalty)
   rho_scale = match.arg(rho_scale)
@@ -117,8 +128,22 @@ gpower = function(X, rho, n_comps = 1L, penalty = c("l1", "l0"),
   iter_max = as.integer(iter_max)
   eps = as.double(eps)
 
+  initialization = match.arg(initialization)
+  if (block && n_comps > 1L && (initialization != "maxnorm" || !is.null(initial_vectors)))
+    stop("For block extraction use init instead of sequential starts")
+  if (initialization != "user" && !is.null(initial_vectors))
+    stop("initial_vectors requires initialization = 'user'")
   if (!block || n_comps == 1L) {
-    fit = .gpower_single(X, rho, n_comps, penalty == "l1", iter_max, eps)
+    if (initialization == "pca") {
+      initial_vectors = svd(X, nu = n_comps, nv = 0L)$u
+    } else if (initialization == "user") {
+      if (!is.matrix(initial_vectors) || !is.numeric(initial_vectors) ||
+          !identical(dim(initial_vectors), c(p, n_comps)))
+        stop("initial_vectors must be a numeric nrow(X) by n_comps matrix")
+      storage.mode(initial_vectors) = "double"
+    }
+    fit = .gpower_single(X, rho, n_comps, penalty == "l1", iter_max, eps,
+                         initial_vectors)
   } else {
     mu = as.double(mu)
     if (length(mu) != n_comps || any(mu <= 0))
@@ -197,13 +222,14 @@ gpower_su = function(X, rho, x0, penalty = c("l1", "l0"), iter_max = 1000L,
   penalty = match.arg(penalty)
   soft = function(a, t) sign(a) * pmax(abs(a) - t, 0)
   vnorm = function(a) sqrt(sum(a^2))
-  na = sqrt(colSums(X^2))
+  X = .matrix_double(X)
+  na = colNormC(X)
   r = if (penalty == "l1") rho * max(na) else rho * max(na)^2
   x = x0 / vnorm(x0)
   f = numeric(0)
   iter = 1
   repeat {
-    Ax = drop(crossprod(X, x))
+    Ax = drop(matMultC(X, as.matrix(x), transA = TRUE))
     if (penalty == "l1") {
       tr = soft(Ax, r)
       f[iter] = sum(tr^2)
@@ -212,13 +238,13 @@ gpower_su = function(X, rho, x0, penalty = c("l1", "l0"), iter_max = 1000L,
       f[iter] = sum(tr)
     }
     if (f[iter] == 0) break
-    grad = if (penalty == "l1") X %*% tr else X %*% ((tr > 0) * Ax)
+    grad = matMultC(X, as.matrix(if (penalty == "l1") tr else (tr > 0) * Ax))
     x = drop(grad) / vnorm(grad)
     if ((iter > 2 && (f[iter] - f[iter - 1]) / f[iter - 1] < eps) ||
         iter > iter_max) break
     iter = iter + 1
   }
-  Ax = drop(crossprod(X, x))
+  Ax = drop(matMultC(X, as.matrix(x), transA = TRUE))
   if (penalty == "l1") {
     support = which((abs(Ax) - r) > 0)
     z = soft(Ax, r)
@@ -233,7 +259,7 @@ gpower_su = function(X, rho, x0, penalty = c("l1", "l0"), iter_max = 1000L,
       fp = numeric(0)
       it = 1
       repeat {
-        tmp = drop(crossprod(Xr, Xr %*% u))
+        tmp = drop(matMultC(Xr, matMultC(Xr, as.matrix(u)), transA = TRUE))
         u = tmp / vnorm(tmp)
         fp[it] = -2 * sum(u * tmp)
         if ((it > 2 && abs(fp[it] - fp[it - 1]) / abs(fp[it - 1]) < 1e-6) ||
@@ -243,7 +269,7 @@ gpower_su = function(X, rho, x0, penalty = c("l1", "l0"), iter_max = 1000L,
       zf[support] = u
     }
     z = zf
-    y = drop(X %*% z)
+    y = drop(make_scoresC(X, as.matrix(z)))
   } else {
     z = Ax
     z[(Ax^2 - r) <= 0] = 0
@@ -253,5 +279,7 @@ gpower_su = function(X, rho, x0, penalty = c("l1", "l0"), iter_max = 1000L,
       y = x * nz
     } else y = x * 0
   }
+  names(z) = colnames(X)
+  names(y) = names(x) = rownames(X)
   list(z = z, y = y, x = x, f = f[iter], iter = iter)
 }

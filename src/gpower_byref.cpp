@@ -127,8 +127,15 @@ void fill_block(const MapMat& A, const BoolMat& P, MatrixXd& Z,
 // [[Rcpp::export(.gpower_single)]]
 Rcpp::List gpower_single(const Eigen::Map<Eigen::MatrixXd> A, const Eigen::Map<Eigen::VectorXd> rho,
                          int m, bool l1,
-                         int iter_max, double eps) {
+                         int iter_max, double eps,
+                         Rcpp::Nullable<Rcpp::NumericMatrix> initial_vectors = R_NilValue) {
   const Index p = A.rows(), n = A.cols();
+  Rcpp::NumericMatrix starts;
+  if (initial_vectors.isNotNull()) {
+    starts = Rcpp::NumericMatrix(initial_vectors.get());
+    if (starts.nrow() != p || starts.ncol() != m)
+      Rcpp::stop("initial_vectors must have nrow(X) rows and n_comps columns");
+  }
   Deflated D(A, m);
   VectorXd thresholds(m), Ax(n), tr(n), grad(p), x(p), y(p), z(n);
   Rcpp::IntegerVector iters(m);
@@ -138,7 +145,15 @@ Rcpp::List gpower_single(const Eigen::Map<Eigen::MatrixXd> A, const Eigen::Map<E
     double rho_max = D.col_norms().maxCoeff(&i_max);
     double r = l1 ? rho(comp) * rho_max : rho(comp) * rho_max * rho_max;
     thresholds(comp) = r;
-    x = D.col(i_max) / rho_max;
+    if (initial_vectors.isNotNull()) {
+      Eigen::Map<const VectorXd> start(starts.begin() + comp * p, p);
+      double norm = start.norm();
+      if (!(norm > 0) || !std::isfinite(norm))
+        Rcpp::stop("Each initial vector must have finite positive norm");
+      x = start / norm;
+    } else {
+      x = D.col(i_max) / rho_max;
+    }
     double f, f_prev = 0;
     int iter = 1;
     for (;; ++iter) {

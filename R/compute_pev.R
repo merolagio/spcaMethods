@@ -21,22 +21,19 @@
 #'   order. Values are not normalised, so they can sum to more than 1 if W
 #'   is not normalised.
 #'
-#' @details Calls the C++ functions \code{pevDataC} (data route, QR of X W) or
+#' @details Calls the C++ functions \code{pevQRC} (data route, QR of X W) or
 #'   \code{pevCovC} (covariance route, Cholesky of W' S W). Both give the same
 #'   result when S = X'X / (n - 1).
 compute_pev = function(W, X = NULL, S = NULL)
 {
-  W = as.matrix(W)
-  storage.mode(W) = "double"
+  W = .matrix_double(W)
   if (is.null(X) == is.null(S))
     stop("compute_pev: supply exactly one of X (data) or S (covariance)")
   if (!is.null(X))
   {
-    X = as.matrix(X)
-    storage.mode(X) = "double"
-    return(pevDataC(W, X))
+    X = .matrix_double(X)
+    return(pevQRC(W, X))
   }
-  S = as.matrix(S)
-  storage.mode(S) = "double"
+  S = .matrix_double(S)
   pevCovC(W, S)
 }

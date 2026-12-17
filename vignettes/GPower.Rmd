@@ -1,0 +1,86 @@
+---
+title: "GPower for Sparse Principal Component Analysis: Three Extraction Strategies"
+output:
+  html_document:
+    theme: readable
+    highlight: tango
+    self_contained: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(message = FALSE, warning = FALSE, comment = "#>")
+```
+
+How much does the choice of starting vectors matter? We fit two sparse components three ways, keeping the data, the L1 penalty and `rho = 0.1` fixed. This is an illustration, with no tuning. The same penalty setting need not select the same number of variables.
+
+## Prepare the data
+
+Run this document from the CODEX folder. The setup loads the updated wrapper and C++ code if the installed package predates the new arguments.
+
+```{r}
+library(spcaMethods)
+if (!"initialization" %in% names(formals(gpower))) {
+  Rcpp::sourceCpp("gpower_byref2.cpp")
+  compute_pev = getFromNamespace("compute_pev", "spcaMethods")
+  source("spca_gpower_wrapper2.R", local = TRUE)
+}
+
+data(msc)
+X = scale(msc, center = FALSE, scale = apply(msc, 2, sd))
+colnames(X) = paste0("V", seq_len(ncol(X)))
+dim(X)
+```
+
+The columns are already centered. Dividing by their sample standard deviations gives each unit variance. We label the variables by their original column numbers.
+
+## Fit two components
+
+**Single.** The default extracts one component at a time. Each starts from the largest-norm column of the data remaining at that step. After standardization, the initial column norms are tied up to rounding.
+
+```{r}
+single = gpower(X, rho = 0.1, n_comps = 2)
+```
+
+**Block.** Estimate both components together. For a reproducible start, pair the largest-norm column with a different data column. This avoids a random direction that can yield an empty component on these data.
+
+```{r}
+j = if (which.max(colSums(X^2)) == 1) 2 else 1
+block = gpower(X, rho = 0.1, n_comps = 2, block = TRUE,
+               init = X[, j, drop = FALSE])
+```
+
+**PCA initialization.** Following [Guerra-Urzola et al. (2021)](#reference), we extract components sequentially, starting each from the corresponding dense PC direction of the original standardized data.
+
+```{r}
+guerra = gpower(X, rho = 0.1, n_comps = 2, initialization = "pca")
+```
+
+## Compare the fits
+
+`new_spca()` computes the summaries needed by `compare_spca()` from the fitted weights and the same standardized data. It does not refit GPower.
+
+```{r}
+fits = list(Single = single, Block = block, Guerra = guerra)
+models = lapply(names(fits), function(nm)
+  spca::new_spca(A = fits[[nm]]$weights, X = X, method_name = nm))
+
+comparison = spca::compare_spca(
+  models, methods_names = names(fits), n_comps = 2,
+  plot_weights = FALSE, print_tables = FALSE, return_tables = TRUE
+)
+tab = t(comparison$summary[c("Card", "Cvexp", "Rcvexp", "abs_r"), ])
+rownames(tab) = paste(rep(names(fits), 2), rep(1:2, each = 3))
+knitr::kable(tab, digits = c(0, 4, 4, 4),
+             col.names = c("Variables", "CVEXP", "RCVEXP", "Abs. PC correlation"))
+```
+
+**Read the first three rows for component 1 and the last three for component 2.** CVEXP is cumulative variance explained. RCVEXP compares it with the variance explained by the same number of dense PCs. The last column compares each sparse component with the PC of the same index, ignoring sign.
+
+The two sequential starts give almost identical results here. Both select 88 and 71 variables and explain 33.41% of total variance together. Block extraction selects 76 and 83 variables and explains 33.31%. All three fits retain more than 99% of the variance explained by the first two PCs, although the block components align less closely with their corresponding PCs.
+
+These counts show that the fits are only mildly sparse. The example compares extraction choices at a common penalty setting, without seeking an optimal sparsity level. With standardized columns, rounding can affect which column starts the default fit.
+
+## Reference
+
+Guerra-Urzola, R., Van Deun, K., Vera, J. C., & Sijtsma, K. (2021). A guide for sparse PCA: Model comparison and applications. *Psychometrika, 86*(4), 893–919. [https://doi.org/10.1007/s11336-021-09773-2](https://doi.org/10.1007/s11336-021-09773-2)
+

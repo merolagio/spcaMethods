@@ -28,7 +28,9 @@ spca_zou(
 \code{n_comps}.}
 
 \item{gram}{optional covariance or correlation matrix, used instead of \code{X}
-(\code{type = "Gram"} in \pkg{elasticnet}): \code{X} is then its square root.}
+(\code{type = "Gram"} in \pkg{elasticnet}): \code{X} is then its square root.
+Negative eigenvalues within rounding tolerance are set to zero.
+More negative eigenvalues cause an error.}
 
 \item{lambda}{ridge penalty (\eqn{\lambda_2}, SpaSM's \code{delta}). 0 gives the
 lasso. Use \code{\link{spca_soft}} for \code{lambda = Inf}.}

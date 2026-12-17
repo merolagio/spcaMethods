@@ -23,7 +23,9 @@ weights; a non-negative value is the soft threshold. Recycled to length
 \code{n_comps}.}
 
 \item{gram}{optional cross-product matrix \eqn{X'X}, used instead of \code{X}
-(MEDA takes \eqn{X = V |D|^{1/2} V'} from its eigendecomposition).}
+via its positive semidefinite square root.
+Negative eigenvalues within rounding tolerance are set to zero.
+More negative eigenvalues cause an error.}
 
 \item{tol}{stopping tolerance (MEDA default 1e-15).}
 

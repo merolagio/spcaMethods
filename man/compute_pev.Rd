@@ -33,7 +33,7 @@ by the total variance of X.
 \details{
 Supply exactly one of X (data) or S (covariance matrix).
 
-Calls the C++ functions \code{pevDataC} (data route, QR of X W) or
+Calls the C++ functions \code{pevQRC} (data route, QR of X W) or
 \code{pevCovC} (covariance route, Cholesky of W' S W). Both give the same
 result when S = X'X / (n - 1).
 }

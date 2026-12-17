@@ -8,8 +8,8 @@
 #'
 #' The degree of sparsity is either
 #' \itemize{
-#'   \item fixed: component j has \code{floor(ncol(X) * ps[j])} zero weights;
-#'   \item or, when \code{ps = NULL}, chosen by the ad hoc rule of Shen and
+#'   \item fixed by \code{cardinality} for each component;
+#'   \item or, when \code{cardinality = NULL}, chosen by the ad hoc rule of Shen and
 #'     Huang (2008, Algorithm 3): for component k, the CPEV of the first k
 #'     components is computed for each number of zeros j in
 #'     \code{n_zeros_grid}, and the largest j is kept whose CPEV is at least
@@ -20,8 +20,8 @@
 #' \eqn{X_k = X V_k (V_k'V_k)^{-1} V_k'} (Shen and Huang 2008, Section 2.3).
 #'
 #' Components are computed one at a time. Each starts from the best rank-one
-#' approximation of the current residual matrix, and the next residual is
-#' \eqn{X - u \tilde v'} (Shen and Huang 2008, Section 2.2).
+#' approximation of the current residual. Both deflation rules produce
+#' the same first weights but can differ from the second component onward.
 #'
 #' The data matrix is passed to C++ by reference (an \code{Eigen::Map} onto R's
 #' memory), so it is not copied as long as it is already a double-precision
@@ -29,31 +29,31 @@
 #'
 #' @section Differences from sPCArSVD.m:
 #' \itemize{
-#'   \item The residual is \eqn{X - u \tilde v'}, as in the paper. MATLAB uses
-#'     \eqn{X - u (d_1 \tilde v / \|\tilde v\|)'}, with \eqn{d_1} the largest
-#'     singular value of the current residual, so from component 2 on the
-#'     results differ.
+#'   \item Set \code{deflation = "gu"} to use the MATLAB deflation rule.
 #'   \item Iterations stop when \eqn{\|u_{new} - u_{old}\|} < \code{eps}.
 #'     MATLAB stops on the relative change of \eqn{\|X - u v'\|_2 + 2
 #'     \lambda \|v\|_1}, which needs the spectral norm of an
 #'     \eqn{n \times p} matrix at every iteration.
 #'   \item Weights are returned with unit length; MATLAB scales them by
 #'     \eqn{d_1}.
-#'   \item \code{ps} can differ between components.
+#'   \item \code{cardinality} can differ between components.
 #' }
 #'
 #' @param X numeric matrix, \eqn{n \times p}: observations in rows, variables
 #'   in columns. Must be column-centred.
 #' @param n_comps number of components.
-#' @param ps proportion of zero weights, in \eqn{[0, 1)}; recycled to length
-#'   \code{n_comps}. \code{NULL} chooses the number of zeros by the ad hoc
-#'   CPEV rule.
+#' @param cardinality Number of nonzero weights per component, recycled to
+#'   length \code{n_comps}. The default \code{NULL} uses the CPEV rule.
+#' @param deflation \code{"original"} (default) subtracts the outer product
+#'   of the unit left vector and the soft-thresholded coefficients.
+#'   \code{"gu"} first rescales those coefficients to the leading singular
+#'   value of the current residual, as in Guerra-Urzola et al.
 #' @param drop largest relative drop of CPEV from its value at j = 0 allowed
-#'   by the ad hoc rule. Ignored when \code{ps} is given.
+#'   by the ad hoc rule. Ignored when \code{cardinality} is given.
 #' @param n_zeros_grid numbers of zeros tried by the ad hoc rule; 0 is always
 #'   added. The default \code{0:(ncol(X) - 1)} costs one fit of Algorithm 1
 #'   per value and component, so a coarser grid is advisable for large p.
-#'   Ignored when \code{ps} is given.
+#'   Ignored when \code{cardinality} is given.
 #' @param iter_max maximum number of iterations per component.
 #' @param eps tolerance on the change of the unit vector u between iterations.
 #'
@@ -69,7 +69,8 @@
 #'     components, k = 1, ..., n_comps (cumulative).}
 #'   \item{U}{\eqn{n \times n_comps} matrix of unit-length component vectors
 #'     (\eqn{u = X_k \tilde v / \|X_k \tilde v\|}, \eqn{X_k} the residual).}
-#'   \item{d}{\eqn{\|\tilde v\|} for each component.}
+#'   \item{d}{Scale used in deflation, either the norm of the thresholded
+#'     coefficients or the leading residual singular value for \code{"gu"}.}
 #'   \item{lambda}{the thresholds at convergence.}
 #'   \item{n_zeros}{the number of zero weights of each component.}
 #'   \item{cpev_grid}{ad hoc rule only: CPEV for each value of
@@ -84,18 +85,22 @@
 #'
 #' @examples
 #' \dontrun{
-#' Rcpp::sourceCpp("spca_rsvd.cpp")   # not needed when built as a package
+#' Rcpp::sourceCpp("spca_rsvd_guerra.cpp")   # not needed when built as a package
 #' set.seed(1)
 #' X = scale(matrix(rnorm(100 * 40), 100), scale = FALSE)
-#' fit = spca_rsvd(X, n_comps = 3, ps = 0.8)
+#' fit = spca_rsvd(X, n_comps = 3, cardinality = 8, deflation = "gu")
 #' fit$cardinality
 #' fit2 = spca_rsvd(X, n_comps = 3, drop = 0.05)   # ad hoc CPEV rule
 #' fit2$n_zeros
 #' }
 #'
 #' @export
-spca_rsvd = function(X, n_comps = 1L, ps = NULL, drop = 0.05,
-                     n_zeros_grid = NULL, iter_max = 1000L, eps = 1e-7) {
+spca_rsvd = function(X, n_comps = 1L, cardinality = NULL, drop = 0.05,
+                     n_zeros_grid = NULL, iter_max = 1000L, eps = 1e-7,
+                     deflation = c("original", "gu")) {
+  deflation = match.arg(deflation)
+  if (!exists("compute_pev", mode = "function"))
+    compute_pev = utils::getFromNamespace("compute_pev", "spcaMethods")
   tryCatch({
   if (is.data.frame(X)) {
     X = as.matrix(X)
@@ -107,6 +112,9 @@ spca_rsvd = function(X, n_comps = 1L, ps = NULL, drop = 0.05,
   n_comps = as.integer(n_comps)
   if (n_comps < 1L || n_comps > min(nrow(X), p))
     stop("n_comps must be between 1 and min(nrow(X), ncol(X))")
+  if(is.null(cardinality)) ps = NULL
+  else ps = (p - cardinality + 0.5) / p
+  
   if (is.null(ps)) {
     if (is.null(n_zeros_grid)) n_zeros_grid = 0:(p - 1)
     n_zeros_grid = sort(unique(as.integer(c(0, n_zeros_grid))))
@@ -121,7 +129,7 @@ spca_rsvd = function(X, n_comps = 1L, ps = NULL, drop = 0.05,
     n_zeros_grid = integer(0)
   }
   fit = .spca_rsvd_cpp(X, n_zeros, n_zeros_grid, as.double(drop),
-                       as.integer(iter_max), as.double(eps))
+                       as.integer(iter_max), as.double(eps), deflation == "gu")
   W = fit$V
   dimnames(W) = list(colnames(X), paste0("sPC", seq_len(n_comps)))
   structure(list(
@@ -132,7 +140,8 @@ spca_rsvd = function(X, n_comps = 1L, ps = NULL, drop = 0.05,
     method_descrip = paste0("sPCA-rSVD (Shen and Huang 2008), soft ",
                             "thresholding, ",
                             if (is.null(ps)) "ad hoc CPEV rule"
-                            else "fixed proportion of zeros")),
+                            else "fixed proportion of zeros",
+                            if (deflation == "gu") ", GU deflation" else "")),
     class = c("cspca", "spca", "list"))
   }, error = function(e) {
     stop("spca_rsvd(): ", conditionMessage(e), call. = FALSE)
