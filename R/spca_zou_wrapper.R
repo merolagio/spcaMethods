@@ -7,9 +7,11 @@
 #' \eqn{X a_k} on \eqn{X} gives the sparse weights, and a Procrustes step gives the
 #' orthonormal coefficients.
 #'
-#' The data matrix is passed to C++ by reference (\code{Eigen::Map}), and \eqn{X'X} is
-#' never formed, so the function works with many more variables than observations.
-#' \code{X} is copied only when \code{center} or \code{scale} is \code{TRUE}; pass
+#' The data matrix is passed to C++ by reference (\code{Eigen::Map}). The fit
+#' depends on \code{X} only through \eqn{X'X}: when there are more observations
+#' than variables, the cross-product is computed in C++ and its square root is
+#' used instead of \code{X}, which is much faster and gives the same results.
+#' With more variables than observations \eqn{X'X} is never formed.
 #' preprocessed data with \code{center = FALSE} to avoid the copy.
 #'
 #' @param X numeric matrix, observations in rows. Ignored when \code{gram} is given.
@@ -94,11 +96,15 @@ spca_zou = function(X = NULL, n_comps = 1L, para, gram = NULL, lambda = 1e-6,
   if (lambda < 0) stop("lambda must be non-negative")
   if (is.infinite(lambda)) stop("for lambda = Inf use spca_soft()")
   para = as.double(rep_len(para, n_comps))
+  cn = colnames(X)
+  # tall data: the square root of X'X has the same fit and only p rows
+  if (is.null(gram) && nrow(X) > ncol(X))
+    X = gramRootC(matMultC(X, X, transA = TRUE))
   fit = .spca_zou_cpp(X, n_comps, para, as.double(lambda),
                       sparse == "varnum", as.integer(max_iter),
                       as.double(eps_conv), as.integer(max_steps))
   W = fit$P
-  dimnames(W) = list(colnames(X), paste0("sPC", seq_len(n_comps)))
+  dimnames(W) = list(cn, paste0("sPC", seq_len(n_comps)))
   structure(list(
     weights = W, n_comps = n_comps, cardinality = colSums(W != 0),
     pev = fit$pev, coefficients = fit$Q, pev_pq = fit$pev_pq,
