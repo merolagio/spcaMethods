@@ -23,14 +23,27 @@ decay_ratio = function(d, r){
 #roundl(decay_ratio(0.5, 4), 2)
 
 #' Summarize the lower triangle of a correlation matrix
-#' @export
+#'
+#' @param A A square matrix, usually of correlations.
+#' @param abso Logical (default \code{TRUE}). Summarize absolute values.
+#' @param diag Logical (default \code{FALSE}). Include the diagonal.
+#'
+#' @return The \code{summary()} of the selected elements.
+#' @noRd
 sum_cor = function(A, abso = TRUE, diag = FALSE){
   if(abso) 
     A = abs(A)
   summary(A[lower.tri(A, diag = diag)] )
 }
-#summary spca correlations
-#' @export
+#' Summarize the correlations between sparse components
+#'
+#' @param spca_object An object with a matrix \code{spc_cor} of correlations
+#'   between sparse components.
+#' @param abso Logical (default \code{TRUE}). Summarize absolute values.
+#' @param diag Logical (default \code{FALSE}). Include the diagonal.
+#'
+#' @return The \code{summary()} of the selected elements.
+#' @noRd
 sum_cor_spca = function(spca_object, abso = TRUE, diag = FALSE){
   if(abso) 
     A = abs(spca_object$spc_cor)
