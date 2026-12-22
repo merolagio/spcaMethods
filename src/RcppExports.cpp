@@ -295,6 +295,18 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// dataRankC
+int dataRankC(const Rcpp::NumericMatrix& X, double tol);
+RcppExport SEXP _spcaMethods_dataRankC(SEXP XSEXP, SEXP tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(dataRankC(X, tol));
+    return rcpp_result_gen;
+END_RCPP
+}
 // recoveryC
 Rcpp::NumericVector recoveryC(const Eigen::Map<Eigen::MatrixXd>& W, const Eigen::Map<Eigen::MatrixXd>& S, const Eigen::Map<Eigen::MatrixXd>& Psi, const Eigen::Map<Eigen::MatrixXd>& Phi, const Eigen::Map<Eigen::MatrixXd>& Total, Rcpp::Nullable<Rcpp::NumericMatrix> cross);
 RcppExport SEXP _spcaMethods_recoveryC(SEXP WSEXP, SEXP SSEXP, SEXP PsiSEXP, SEXP PhiSEXP, SEXP TotalSEXP, SEXP crossSEXP) {
@@ -308,6 +320,50 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type Total(TotalSEXP);
     Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type cross(crossSEXP);
     rcpp_result_gen = Rcpp::wrap(recoveryC(W, S, Psi, Phi, Total, cross));
+    return rcpp_result_gen;
+END_RCPP
+}
+// sampleFactorC
+Eigen::MatrixXd sampleFactorC(const Eigen::Map<Eigen::MatrixXd>& Y, const Eigen::Map<Eigen::MatrixXd>& M);
+RcppExport SEXP _spcaMethods_sampleFactorC(SEXP YSEXP, SEXP MSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type M(MSEXP);
+    rcpp_result_gen = Rcpp::wrap(sampleFactorC(Y, M));
+    return rcpp_result_gen;
+END_RCPP
+}
+// compactRecoveryC
+Rcpp::NumericVector compactRecoveryC(const Eigen::Map<Eigen::MatrixXd>& W, const Eigen::Map<Eigen::MatrixXd>& X, const Eigen::Map<Eigen::MatrixXd>& Y, const Eigen::Map<Eigen::MatrixXd>& N, const Eigen::Map<Eigen::MatrixXd>& F, const Eigen::Map<Eigen::VectorXd>& phi, bool model, Rcpp::Nullable<Rcpp::NumericMatrix> custom);
+RcppExport SEXP _spcaMethods_compactRecoveryC(SEXP WSEXP, SEXP XSEXP, SEXP YSEXP, SEXP NSEXP, SEXP FSEXP, SEXP phiSEXP, SEXP modelSEXP, SEXP customSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type W(WSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type Y(YSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type N(NSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type F(FSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd>& >::type phi(phiSEXP);
+    Rcpp::traits::input_parameter< bool >::type model(modelSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type custom(customSEXP);
+    rcpp_result_gen = Rcpp::wrap(compactRecoveryC(W, X, Y, N, F, phi, model, custom));
+    return rcpp_result_gen;
+END_RCPP
+}
+// spca_naive_cpp
+Rcpp::NumericMatrix spca_naive_cpp(const Rcpp::NumericMatrix& V, int k, const Rcpp::IntegerVector& sizes, const Rcpp::List& groups);
+RcppExport SEXP _spcaMethods_spca_naive_cpp(SEXP VSEXP, SEXP kSEXP, SEXP sizesSEXP, SEXP groupsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Rcpp::NumericMatrix& >::type V(VSEXP);
+    Rcpp::traits::input_parameter< int >::type k(kSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::IntegerVector& >::type sizes(sizesSEXP);
+    Rcpp::traits::input_parameter< const Rcpp::List& >::type groups(groupsSEXP);
+    rcpp_result_gen = Rcpp::wrap(spca_naive_cpp(V, k, sizes, groups));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -455,6 +511,19 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// vifSelectedXC
+Eigen::VectorXd vifSelectedXC(const Eigen::Map<Eigen::MatrixXd>& X, Rcpp::IntegerVector selected, double tol);
+RcppExport SEXP _spcaMethods_vifSelectedXC(SEXP XSEXP, SEXP selectedSEXP, SEXP tolSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    Rcpp::traits::input_parameter< Rcpp::IntegerVector >::type selected(selectedSEXP);
+    Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
+    rcpp_result_gen = Rcpp::wrap(vifSelectedXC(X, selected, tol));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_spcaMethods_gpower_single", (DL_FUNC) &_spcaMethods_gpower_single, 7},
@@ -479,7 +548,11 @@ static const R_CallMethodDef CallEntries[] = {
     {"_spcaMethods_colNormC", (DL_FUNC) &_spcaMethods_colNormC, 2},
     {"_spcaMethods_innerC", (DL_FUNC) &_spcaMethods_innerC, 2},
     {"_spcaMethods_centeredSumC", (DL_FUNC) &_spcaMethods_centeredSumC, 3},
+    {"_spcaMethods_dataRankC", (DL_FUNC) &_spcaMethods_dataRankC, 2},
     {"_spcaMethods_recoveryC", (DL_FUNC) &_spcaMethods_recoveryC, 6},
+    {"_spcaMethods_sampleFactorC", (DL_FUNC) &_spcaMethods_sampleFactorC, 2},
+    {"_spcaMethods_compactRecoveryC", (DL_FUNC) &_spcaMethods_compactRecoveryC, 8},
+    {"_spcaMethods_spca_naive_cpp", (DL_FUNC) &_spcaMethods_spca_naive_cpp, 4},
     {"_spcaMethods_spca_rsvd_cpp", (DL_FUNC) &_spcaMethods_spca_rsvd_cpp, 7},
     {"_spcaMethods_spca_tpower_cpp", (DL_FUNC) &_spcaMethods_spca_tpower_cpp, 6},
     {"_spcaMethods_spca_tpower_fat_cpp", (DL_FUNC) &_spcaMethods_spca_tpower_fat_cpp, 6},
@@ -489,6 +562,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_spcaMethods_spca_zou_seq_cpp", (DL_FUNC) &_spcaMethods_spca_zou_seq_cpp, 8},
     {"_spcaMethods_vifXC", (DL_FUNC) &_spcaMethods_vifXC, 3},
     {"_spcaMethods_vifSC", (DL_FUNC) &_spcaMethods_vifSC, 3},
+    {"_spcaMethods_vifSelectedXC", (DL_FUNC) &_spcaMethods_vifSelectedXC, 3},
     {NULL, NULL, 0}
 };
 

@@ -79,9 +79,11 @@ same alternating algorithm: an elastic-net fit (ridge \code{lambda}) of each sco
 orthonormal coefficients.
 }
 \details{
-The data matrix is passed to C++ by reference (\code{Eigen::Map}), and \eqn{X'X} is
-never formed, so the function works with many more variables than observations.
-\code{X} is copied only when \code{center} or \code{scale} is \code{TRUE}; pass
+The data matrix is passed to C++ by reference (\code{Eigen::Map}). The fit
+depends on \code{X} only through \eqn{X'X}: when there are more observations
+than variables, the cross-product is computed in C++ and its square root is
+used instead of \code{X}, which is much faster and gives the same results.
+With more variables than observations \eqn{X'X} is never formed.
 preprocessed data with \code{center = FALSE} to avoid the copy.
 }
 \examples{
