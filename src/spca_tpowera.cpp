@@ -1,6 +1,6 @@
 // Yuan and Zhang (2013), Algorithm 1 and projection deflation (Section 4.2).
-// [[Rcpp::depends(RcppEigen)]]
-#include <RcppEigen.h>
+// [[Rcpp::depends(RcppEigen, RSpectra)]]
+#include "leading_spectra.h"
 #include <algorithm>
 #include <numeric>
 #include <vector>
@@ -38,7 +38,8 @@ static Rcpp::List tpower_engine(const Eigen::Map<Eigen::MatrixXd> X,
   if (X.rows() < 2 || p < 1 || m < 1 || m > std::min(X.rows(), p) ||
       !X.allFinite() || iter_max < 1 || !std::isfinite(eps) || eps <= 0)
     Rcpp::stop("Invalid data or iteration controls");
-  if (init.size() && (init.rows() != p || init.cols() != m || !init.allFinite()))
+  if (init.size() &&
+      (init.rows() != p || init.cols() != m || !init.allFinite()))
     Rcpp::stop("init must be a finite p x n_comps matrix");
   for (Index j = 0; j < m; ++j)
     if (cardinality[j] < 1 || cardinality[j] > p)
@@ -63,12 +64,8 @@ static Rcpp::List tpower_engine(const Eigen::Map<Eigen::MatrixXd> X,
 
   for (Index j = 0; j < m; ++j) {
     Rcpp::checkUserInterrupt();
-    MatrixXd dual;
-    if (fat) dual.noalias() = Z * Z.transpose();
-    Eigen::SelfAdjointEigenSolver<MatrixXd> es(fat ? dual : A);
-    if (es.info() != Eigen::Success) Rcpp::stop("Eigendecomposition failed");
-    const Index last = es.eigenvalues().size() - 1;
-    const double leading = es.eigenvalues()(last);
+    auto eig = fat ? spca_partial::gram(Z,1) : spca_partial::symmetric(A);
+    const double leading = eig.values(0);
     if (leading <= zero_tol) {
       for (Index h = j; h < m; ++h) exhausted[h] = true;
       break;
@@ -76,11 +73,12 @@ static Rcpp::List tpower_engine(const Eigen::Map<Eigen::MatrixXd> X,
     VectorXd x;
     if (init.size()) x = init.col(j);
     else if (fat)
-      x = Z.transpose() * es.eigenvectors().col(last) / std::sqrt(leading);
-    else x = es.eigenvectors().col(last);
+      x = Z.transpose() * eig.vectors.col(0) / std::sqrt(leading);
+    else x = eig.vectors.col(0);
     std::vector<int> stages;
     for (int factor = warm_start ? 8 : 1; factor >= 1; factor /= 2) {
-      int k = static_cast<int>(std::min<double>(p, double(factor) * cardinality[j]));
+      int k = static_cast<int>(
+        std::min<double>(p, double(factor) * cardinality[j]));
       if (stages.empty() || stages.back() != k) stages.push_back(k);
     }
     Rcpp::IntegerVector counts(stages.size());
@@ -127,7 +125,8 @@ static Rcpp::List tpower_engine(const Eigen::Map<Eigen::MatrixXd> X,
   }
   return Rcpp::List::create(
     Rcpp::Named("V") = W, Rcpp::Named("objective") = objective,
-    Rcpp::Named("iterations") = iterations, Rcpp::Named("converged") = converged,
+    Rcpp::Named("iterations") = iterations,
+    Rcpp::Named("converged") = converged,
     Rcpp::Named("exhausted") = exhausted,
     Rcpp::Named("stage_cardinality") = stage_cardinality,
     Rcpp::Named("stage_iterations") = stage_iterations,
