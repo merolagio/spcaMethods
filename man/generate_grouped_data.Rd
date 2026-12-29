@@ -13,7 +13,9 @@ generate_grouped_data(
   stand = TRUE,
   orthogonal_noise = FALSE,
   strength_decay = 1,
-  seed = 1
+  seed = 1,
+  fat_matrix = NULL,
+  quiet = TRUE
 )
 }
 \arguments{
@@ -46,11 +48,21 @@ overall signal variance before standardization. This controls the
 group-specific factor variances, before mixing in the global factor.}
 
 \item{seed}{Random seed.}
+
+\item{fat_matrix}{With \code{NULL}, use covariance factors when p > n.
+TRUE stores factors for any dimensions. FALSE stores dense covariances.}
+
+\item{quiet}{Suppress backend messages and the dense wide-data warning
+by default. Numerical warnings remain active.}
 }
 \value{
-An spca_sim list containing X, centered signal and noise, model covariances
-Sigma, Psi and Phi, sample covariance S, noise_fraction,
-sample_noise_fraction, sample_cross_cov, indices, cardinality, orthogonal_noise and data_details.
+An spca_sim list containing X, centered signal and noise, model
+covariances
+noise_fraction,
+sample_noise_fraction, indices, cardinality, orthogonal_noise and
+data_details.
+Compact objects store factors. Dense objects include Sigma, Psi, Phi,
+S and sample_cross_cov.
 The latter records all generator arguments and the original call.
 All covariances use the units of X, with Sigma = Psi + Phi.
 X retains group, sign and group_strength attributes. Variables in the
@@ -65,9 +77,11 @@ and random signs allow both positive and negative correlations.
 Variables within the last group are randomly reordered.
 }
 \details{
-With orthogonal noise, cov(signal, noise) is zero up to roundoff even
+With orthogonal noise, cov(signal, noise) is zero up to roundoff
+even
 after standardization. Sigma, Psi and Phi remain model targets; realized
-cov(signal) + cov(noise) equals S. Noise columns are not made mutually orthogonal.
+cov(signal) + cov(noise) equals S. Noise columns are not made mutually
+orthogonal.
 }
 \examples{
 X <- generate_grouped_data(

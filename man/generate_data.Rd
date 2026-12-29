@@ -4,7 +4,17 @@
 \alias{generate_data}
 \title{Generate unstructured data for signal recovery}
 \usage{
-generate_data(n, r, p, vaf, stand = TRUE, orthogonal_noise = FALSE, seed = 1)
+generate_data(
+  n,
+  r,
+  p,
+  vaf,
+  stand = TRUE,
+  orthogonal_noise = FALSE,
+  seed = 1,
+  fat_matrix = NULL,
+  quiet = TRUE
+)
 }
 \arguments{
 \item{n}{Number of observations.}
@@ -25,19 +35,29 @@ before scaling the noise. For nonzero noise, the centered signal rank
 must be less than n - 1.}
 
 \item{seed}{Random seed passed to \code{set.seed()}.}
+
+\item{fat_matrix}{With \code{NULL}, use covariance factors when p > n.
+TRUE stores factors for any dimensions. FALSE stores dense covariances.}
+
+\item{quiet}{Suppress backend messages and the dense wide-data warning
+by default. Numerical warnings remain active.}
 }
 \value{
 An spca_sim list with the following elements. All covariance matrices
 are expressed in the units of the returned data.
 \item{X}{Centered n by p data matrix, optionally standardized.}
-\item{signal, noise}{Realized signal and noise matrices whose sum is \code{X}.}
-\item{Sigma, Psi, Phi}{Model covariance matrices of the data, signal
+\item{signal, noise}{Realized signal and noise matrices whose sum is
+\code{X}.}
+\item{factors}{Compact only. Signal factors, noise diagonal and traces.}
+\item{Sigma, Psi, Phi}{Dense only. Model covariance matrices of the data,
+signal
 and noise, respectively, with \code{Sigma = Psi + Phi}.}
-\item{S}{Sample covariance matrix of \code{X}.}
+\item{S}{Dense only. Sample covariance matrix of \code{X}.}
 \item{noise_fraction}{Ratio of the traces of \code{Phi} and \code{Sigma}.}
 \item{sample_noise_fraction}{Ratio of total sample noise variance to
 total sample variance of \code{X}.}
-\item{sample_cross_cov}{Sample cross-covariance of signal and noise.}
+\item{sample_cross_cov}{Dense only. Sample cross-covariance of signal and
+noise.}
 \item{vaf_real}{Realized signal fraction at the noise calibration step.}
 \item{orthogonal_noise}{Value of the corresponding argument.}
 

@@ -20,7 +20,9 @@ run_simulation(
   between = 0.25,
   strength_decay = 1,
   rsvd_deflation = c("original", "gu"),
-  ps = NULL
+  ps = NULL,
+  workers = NULL,
+  quiet = TRUE
 )
 }
 \arguments{
@@ -75,6 +77,15 @@ Guerra-Urzola et al.'s residual scaling.}
 
 \item{ps}{Fraction of zero weights. With \code{NULL}, match adaptive
 cSPCA. Otherwise request round(p * (1 - ps)) variables for all fits.}
+
+\item{workers}{By default (NULL), use one fewer than the number of logical
+cores, with at least one worker. Use 1 for sequential execution.
+Larger values distribute iterations over a PSOCK cluster,
+capped at niter. Each worker uses separate memory. When developing
+with load_all, workers use pkgload and the existing compiled library.}
+
+\item{quiet}{Suppress informational messages by default. Warnings and
+failure records remain active. Use \code{print_output} for final tables.}
 }
 \value{
 If \code{return_output = TRUE}, an \code{spca_sim_results} list.
@@ -91,8 +102,10 @@ reference. Rows are components; columns are \code{cspca},
 \item{cor_with_pc}{An \code{r}-by-4 matrix of mean correlations between
 each sparse component and its corresponding PC, with the same layout.}
 \item{cor_spcs}{A 4-by-6 matrix of averaged summaries of
-absolute correlations between sparse scores: \code{Min}, \code{Q1}, \code{Median},
-\code{Mean}, \code{Q3}, and \code{Max}. Rows are the four sparse methods.}
+absolute correlations between sparse scores: \code{Min}, \code{Q1},
+\code{Median},
+\code{Mean}, \code{Q3}, and \code{Max}. Rows are the four sparse
+methods.}
 \item{sample_metrics, model_metrics}{Averaged 5-by-12 matrices from
 \code{evaluate_signal_recovery}. Rows are \code{pca}, \code{cspca},
 \code{zspca}, \code{rspca}, and \code{tspca}; columns are
@@ -122,11 +135,15 @@ sparse rSVD, and TPower. Collect signal-recovery measures, correlations,
 cardinalities, and fitted weights, with summaries averaged over iterations.
 }
 \details{
+All simulations use covariance factors for both tall and wide data to
+avoid constructing full covariance matrices during signal recovery.
+
 The data generators, recovery evaluator and sign-alignment method
 must be available. Fitting requires \pkg{spca} and
 \pkg{spcaMethods}.
 
-Adaptive cSPCA uses intensive selection only when n >= p. Fixed cSPCA uses forward
+Adaptive cSPCA uses intensive selection only when n >= p. Fixed cSPCA uses
+forward
 selection and is marked infeasible above the data rank. Failed fits
 are logged and excluded from means. Other methods continue.
 
@@ -149,7 +166,8 @@ summary always has six columns, regardless of the number of pairs.
 
 Recovery errors trigger a warning and leave only the affected recovery
 row missing. Valid fit statistics remain available for paired comparisons.
-The recovery_errors data frame lists iteration, seed, method, target and message.
+The recovery_errors data frame lists iteration, seed, method, target and
+message.
 }
 \examples{
 \dontrun{

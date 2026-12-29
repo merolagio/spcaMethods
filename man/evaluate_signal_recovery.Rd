@@ -38,7 +38,8 @@ must match sim; named rows are checked when sim variable names exist.}
 }
 \value{
 A sig_rec list. \code{details} contains method_name, target,
-cumulative and call. \code{metrics} is a data frame with comps and six recovery metrics.
+cumulative and call. \code{metrics} is a data frame with comps and six
+recovery metrics.
 signal = tr(Q'PQ)/tr(P); noise = tr(Q'FQ)/tr(F), NA if absent;
 purity = signal_variance/total_variance (NA if total is zero);
 loss = ||P-Q'PQ||_F/||P||_F; pev = tr(Q'SQ)/tr(S);

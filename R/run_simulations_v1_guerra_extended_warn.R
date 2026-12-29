@@ -13,7 +13,8 @@
       error = function(e) e)
     if (inherits(metrics, "error")) {
       msg = conditionMessage(metrics)
-      errors = rbind(errors, data.frame(iteration, seed, method = names(fits)[j],
+      errors = rbind(errors,
+                     data.frame(iteration, seed, method = names(fits)[j],
                                         target, message = msg))
       warning(sprintf("Iteration %d, seed %s, %s, %s recovery: %s",
                       iteration, seed, names(fits)[j], target, msg),
@@ -26,32 +27,38 @@
 }
 
 # Both execution modes use this same iteration and its preassigned seed.
-.sim_iteration = function(i, n, r, p, vaf, stand, orthogonal_noise, seed,
+.sim_iteration = function(i, ..., quiet = TRUE) {
+  if (quiet) suppressMessages(.fit_iteration(i, ...))
+  else .fit_iteration(i, ...)
+}
+
+.fit_iteration = function(i, n, r, p, vaf, stand, orthogonal_noise, seed,
                           model, n_groups, between, strength_decay,
                           rsvd_deflation, k, setting) {
   methods = c("cspca", "zspca", "rspca", "tspca")
   if (model == "unstructured") {
-
+    
     X_gen = generate_data(n = n, r = r, p = p,
                           vaf = vaf, stand = stand,
                           orthogonal_noise = orthogonal_noise,
-                          seed = seed[i])
-
+                          seed = seed[i], fat_matrix = TRUE, quiet = TRUE)
+    
   } else {
-
+    
     X_gen = generate_grouped_data(n = n, p = p, n_groups = n_groups,
                                   vaf = vaf, between = between, stand = stand,
                                   orthogonal_noise = orthogonal_noise,
                                   strength_decay = strength_decay,
-                                  seed = seed[i])
-
+                                  seed = seed[i], fat_matrix = TRUE,
+                                  quiet = TRUE)
+    
   }
-
+  
   X = X_gen$X
   pc = spca::pca(X, n_comps = r, screeplot = FALSE, 
                  fat_matrix = (nrow(X) < ncol(X))
-                 )
-  rank_x = qr(X, tol = 1e-7)$rank
+  )
+  rank_x = dataRankC(X)
   pairs = if (r > 1) combn(r, 2) else matrix(integer(), 2, 0)
   if (r > 1) pair_names = paste0("cor_", pairs[1, ], "_", pairs[2, ])
   x_fitsp = list(pca = pc, cspca = NULL, zspca = NULL,
@@ -62,7 +69,7 @@
     target = if (is.null(k)) matched else rep(k, r)
     row = data.frame(seed = seed[i], setting, method, comp = seq_len(r), rank_x,
                      requested = if (is.null(target)) NA_real_ else target,
-                     cardinality = NA_real_, rcvexp = NA_real_, 
+                     cardinality = NA_real_, rcvexp = NA_real_,
                      cor_with_pc = NA_real_,
                      pev_qr = NA_real_, cor_spcs = NA_real_, vif_med = NA_real_,
                      vif_max = NA_real_, deficient = NA_real_, status = "ok",
@@ -77,14 +84,20 @@
       ans = tryCatch(withCallingHandlers({
         fit = switch(method,
                      cspca = if (is.null(k)) {
-                       spca::spca(X, n_comps = r, alpha = .95, intensive =
-                                    (nrow(X) >= ncol(X))
-                                  )
+                       spca::spca(X, n_comps = r, alpha = .95, 
+                                  intensive = (nrow(X) >= ncol(X)),
+                                  objective = 
+                                    ifelse(nrow(X) >= ncol(X), "cvexp", "r2")
+                       )
                      } else {
                        spca::spca(X, n_comps = r, fixed_cardinality = k,
-                                  intensive = FALSE, var_selection = "fwd")
+                                  intensive = FALSE, var_selection = "fwd",
+                                  objective = 
+                                    ifelse(nrow(X) >= ncol(X), "cvexp", "r2")
+                                  )
                      },
-                     zspca = spcaMethods::spca_zou(X, n_comps = r, para = target,
+                     zspca = spcaMethods::spca_zou(X, n_comps = r,
+                                                   para = target,
                                                    sparse = "varnum"),
                      rspca = spca_rsvd(X, n_comps = r, cardinality = target,
                                        deflation = rsvd_deflation),
@@ -106,12 +119,12 @@
         for (j in seq_along(cors)) tab[[pair_names[j]]] = cors[j]
         stopifnot(all(is.finite(c(tab$rcvexp, tab$cor_with_pc,
                                   tab$pev_qr, cors))))
-        # vifXC regresses on all supplied columns, so subset by component.
+        # Compute VIFs on the selected support directly in C++.
         for (j in seq_len(r)) {
           selected = W[, j] != 0
           tab$deficient[j] = 1
           if (sum(selected) > rank_x) next
-          v = if (sum(selected) == 1L) 1 else vifXC(X[, selected, drop = FALSE])
+          v = if (sum(selected) == 1L) 1 else vifSelectedXC(X, which(selected))
           if (any(!is.finite(v))) next
           tab$deficient[j] = 0
           tab$vif_med[j] = median(v)
@@ -134,11 +147,11 @@
     }
     rows[[length(rows) + 1L]] = row
   }
-
+  
   records = do.call(rbind, rows)
   Cardinalities = rows[[1]]$cardinality
   list_weights = lapply(x_fitsp, function(fit) fit$weights)
-
+  
   # The four methods are stored in the same order in every iteration.
   component_matrix = function(values)
     matrix(values, r, 4, dimnames = list(paste0("Comp", seq_len(r)), methods))
@@ -146,7 +159,8 @@
   list_cor_with_pc = component_matrix(records$cor_with_pc)
   list_pev_qr = component_matrix(records$pev_qr)
   list_pev_raw = matrix(NA_real_, r, 5,
-                             dimnames = list(paste0("Comp", seq_len(r)), names(x_fitsp)))
+                        dimnames = list(paste0("Comp", seq_len(r)),
+                                        names(x_fitsp)))
   for (method in names(x_fitsp)) {
     if (!is.null(x_fitsp[[method]]))
       list_pev_raw[, method] = pevRawC(x_fitsp[[method]]$weights, X)
@@ -160,7 +174,7 @@
     list_cor_spcs[j, ] = cors
     cor_stats[j, ] = summary(abs(cors))
   }
-
+  
   # Signal recovery ----
   sa = .sim_recovery_table(x_fitsp, X_gen, "sample", i, seed[i])
   ma = .sim_recovery_table(x_fitsp, X_gen, "model", i, seed[i])
@@ -171,9 +185,10 @@
   for (j in seq_len(nrow(errors))) {
     idx = records$method == errors$method[j]
     records$note[idx] = trimws(paste(records$note[idx],
-                                          errors$target[j], "recovery failed:", errors$message[j]))
+                                     errors$target[j], "recovery failed:",
+                                     errors$message[j]))
   }
-
+  
   colnames(list_cvexps) = c("cspca", "zspca", "rspca", "tspca")
   rownames(list_cvexps) = paste0("Comp", 1:r)
   rownames(list_cor_spcs) = c("cspca", "zspca", "rspca", "tspca")
@@ -181,12 +196,12 @@
     colnames(list_cor_spcs) = apply(combn(r, 2L), 2L, paste, collapse = "-")
   rownames(list_Sa) = c("pca", "cspca", "zspca", "rspca", "tspca")
   colnames(list_Sa) = c("comps", "signal", "noise", "purity", "loss",
-                             "pev", "vaf", "sig_var", "n.se_var", "cross_var",
-                             "tot_var", "cross_frac")
+                        "pev", "vaf", "sig_var", "n.se_var", "cross_var",
+                        "tot_var", "cross_frac")
   rownames(list_Ma) = c("pca", "cspca", "zspca", "rspca", "tspca")
   colnames(list_Ma) = c("comps", "signal", "noise", "purity", "loss",
-                             "pev", "vaf", "sig_var", "n.se_var", "cross_var",
-                             "tot_var", "cross_frac")
+                        "pev", "vaf", "sig_var", "n.se_var", "cross_var",
+                        "tot_var", "cross_frac")
   list(records = records,
        list_pev_qr = list_pev_qr,
        cor_stats = cor_stats,
@@ -226,6 +241,8 @@
 #'   capped at niter. Each worker uses separate memory. When developing
 #'   with load_all, workers use pkgload and the existing compiled library.
 #' @param niter Positive integer number of simulation iterations.
+#' @param quiet Suppress informational messages by default. Warnings and
+#'   failure records remain active. Use \code{print_output} for final tables.
 #' @param print_output Logical; print the averaged matrices, rounded to two
 #'   decimal places. Returned values are not rounded.
 #' @param return_output Logical; return the result list? If \code{FALSE},
@@ -252,11 +269,15 @@
 #'   \code{16^strength_decay}. Ignored for unstructured data.
 #'
 #' @details
+#' All simulations use covariance factors for both tall and wide data to
+#' avoid constructing full covariance matrices during signal recovery.
+#'
 #' The data generators, recovery evaluator and sign-alignment method
 #' must be available. Fitting requires \pkg{spca} and
 #' \pkg{spcaMethods}.
 #'
-#' Adaptive cSPCA uses intensive selection only when n >= p. Fixed cSPCA uses forward
+#' Adaptive cSPCA uses intensive selection only when n >= p. Fixed cSPCA uses
+#' forward
 #' selection and is marked infeasible above the data rank. Failed fits
 #' are logged and excluded from means. Other methods continue.
 #'
@@ -279,7 +300,8 @@
 #'
 #' Recovery errors trigger a warning and leave only the affected recovery
 #' row missing. Valid fit statistics remain available for paired comparisons.
-#' The recovery_errors data frame lists iteration, seed, method, target and message.
+#' The recovery_errors data frame lists iteration, seed, method, target and
+#' message.
 #' @return If \code{return_output = TRUE}, an \code{spca_sim_results} list.
 #' \describe{
 #'   \item{pev_raw}{An \code{r}-by-5 matrix of mean raw PEVs across
@@ -294,8 +316,10 @@
 #'   \item{cor_with_pc}{An \code{r}-by-4 matrix of mean correlations between
 #'     each sparse component and its corresponding PC, with the same layout.}
 #'   \item{cor_spcs}{A 4-by-6 matrix of averaged summaries of
-#'     absolute correlations between sparse scores: \code{Min}, \code{Q1}, \code{Median},
-#'     \code{Mean}, \code{Q3}, and \code{Max}. Rows are the four sparse methods.}
+#'     absolute correlations between sparse scores: \code{Min}, \code{Q1},
+#'     \code{Median},
+#'     \code{Mean}, \code{Q3}, and \code{Max}. Rows are the four sparse
+#'     methods.}
 #'   \item{sample_metrics, model_metrics}{Averaged 5-by-12 matrices from
 #'     \code{evaluate_signal_recovery}. Rows are \code{pca}, \code{cspca},
 #'     \code{zspca}, \code{rspca}, and \code{tspca}; columns are
@@ -339,7 +363,9 @@ run_simulation = function(n, r, p, vaf = 0.85, stand = TRUE,
                           seed = NULL, model = c("unstructured", "grouped"),
                           n_groups = r, between = 0.25, strength_decay = 1,
                           rsvd_deflation = c("original", "gu"), ps = NULL,
-                          workers = NULL) {
+                          workers = NULL, quiet = TRUE) {
+  stopifnot(is.logical(quiet), length(quiet) == 1L, !is.na(quiet))
+  if (!quiet) message("Using covariance factors for signal recovery.")
   rsvd_deflation = match.arg(rsvd_deflation)
   if (!exists("pevRawC", mode = "function"))
     pevRawC = utils::getFromNamespace("pevRawC", "spcaMethods")
@@ -374,7 +400,7 @@ run_simulation = function(n, r, p, vaf = 0.85, stand = TRUE,
   if (workers == 1L) {
     runs = lapply(iterations, .sim_iteration, n, r, p, vaf, stand,
                   orthogonal_noise, seed, model, n_groups, between,
-                  strength_decay, rsvd_deflation, k, setting)
+                  strength_decay, rsvd_deflation, k, setting, quiet = quiet)
   } else {
     # PSOCK workers start clean. Load the same package as the parent session.
     cl = parallel::makePSOCKcluster(workers)
@@ -393,10 +419,10 @@ run_simulation = function(n, r, p, vaf = 0.85, stand = TRUE,
     environment(init) = baseenv()
     parallel::clusterCall(cl, init, path, .libPaths(), RNGkind())
     runs = parallel::parLapplyLB(cl, iterations, .sim_iteration, n, r, p,
-      vaf, stand, orthogonal_noise, seed, model, n_groups, between,
-      strength_decay, rsvd_deflation, k, setting)
+                                 vaf, stand, orthogonal_noise, seed, model, n_groups, between,
+                                 strength_decay, rsvd_deflation, k, setting, quiet = quiet)
   }
-
+  
   # Restore the original order and list structure.
   records = lapply(runs, "[[", "records")
   list_pev_qr = lapply(runs, "[[", "list_pev_qr")
@@ -417,7 +443,7 @@ run_simulation = function(n, r, p, vaf = 0.85, stand = TRUE,
     warning("Recovery failures recorded in recovery_errors", call. = FALSE)
   records = do.call(rbind, records)
   failures = sum(records$status == "failed") / r
-  if (failures) warning(failures, " failed fits. See records$note.", 
+  if (failures) warning(failures, " failed fits. See records$note.",
                         call. = FALSE)
   
   # Average each cell over available fits, preserving the original dimensions.
@@ -493,7 +519,8 @@ print.spca_sim_results = function(x, digits = 4L, ...) {
   cat("Sparse PCA simulation |", x$niter, "iterations\n")
   tables = summary(x)
   labels = c("Raw PEV by component", "Relative cumulative variance explained",
-             "Correlations with corresponding PCs", "Absolute correlations between sPCs",
+             "Correlations with corresponding PCs",
+             "Absolute correlations between sPCs",
              "Sample recovery", "Model recovery")
   for (i in seq_along(tables)) {
     cat("\n", labels[i], " (iteration means)\n", sep = "")
