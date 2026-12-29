@@ -1,5 +1,6 @@
 .Rproj.user
 .Rdata
+*.Rdata
 .Rprofile
 .Rbuildignore
 spcaMethods.Rproj
