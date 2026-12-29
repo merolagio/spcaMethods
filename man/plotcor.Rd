@@ -36,75 +36,75 @@ plotcor(
 }
 \arguments{
 \item{S}{A square numeric matrix (typically a correlation matrix) with values
-in \eqn{[-1, 1]}. Rows/columns are reordered if \code{groups} is provided.}
+in \eqn{[-1, 1]}. Rows/columns are reordered if \code{groups} is provided. #data}
 
 \item{axis_labels}{Controls axis labels. \code{TRUE} uses column/row names if
 available (otherwise uses \verb{V1, ..., Vp}); \code{FALSE} or \code{"none"} removes
-labels. A character/factor vector can be supplied to use custom labels.}
+labels. A character/factor vector can be supplied to use custom labels. #labels}
 
 \item{groups}{Optional grouping information used to reorder variables and
 (optionally) draw separators. Accepted inputs: \code{FALSE} (no grouping), a
 permutation vector of indices \code{1:p}, a character/factor vector of length
-\code{p} (group labels), or a list of integer vectors (one per group).}
+\code{p} (group labels), or a list of integer vectors (one per group). #groups}
 
 \item{subgroups}{Optional subgroup specification (same accepted formats as
 \code{groups}). When provided and groups are separated, subgroup rectangles are
-drawn.}
+drawn. #groups}
 
 \item{separate_groups}{Logical or numeric. If positive, draws separators
-between groups with the specified line width.}
+between groups with the specified line width. #groups}
 
-\item{group_sepline}{Color for group separator lines.}
+\item{group_sepline}{Color for group separator lines. #groups #colours}
 
 \item{bnw}{Logical. If \code{TRUE}, uses a black/white fill scale; otherwise uses
-a diverging scale.}
+a diverging scale. #colours}
 
 \item{addlabels}{Logical. If \code{TRUE}, overlays numeric correlation labels
-inside cells.}
+inside cells. #labels}
 
 \item{thresholdFontColLabels}{Numeric. Threshold used to choose black/white
-text for overlaid labels (relative to the displayed values).}
+text for overlaid labels (relative to the displayed values). #labels}
 
-\item{label_size}{Numeric. Size of overlaid labels.}
+\item{label_size}{Numeric. Size of overlaid labels. #labels}
 
 \item{label_face}{Character. Font face for overlaid labels (e.g., \code{"plain"},
-\code{"bold"}).}
+\code{"bold"}). #labels}
 
 \item{lowcol, highcol}{Length-2 character vectors. Colors used for the
-diverging fill scale (only the first element is used).}
+diverging fill scale (only the first element is used). #colours}
 
-\item{axis_lab_size}{Numeric. Axis label text size.}
+\item{axis_lab_size}{Numeric. Axis label text size. #labels}
 
 \item{bottom_axis_labels, side_axis_labels}{Logical. Whether to show x- and
-y-axis labels.}
+y-axis labels. #labels}
 
 \item{add_group_names}{Logical. If \code{TRUE}, adds group names above the plot
-(requires \code{separate_groups > 0} and grouped input).}
+(requires \code{separate_groups > 0} and grouped input). #groups}
 
 \item{group_names}{Optional character vector of group names (length must
 match the number of groups). If \code{NULL} and groups are named, names are
-used.}
+used. #groups}
 
-\item{group_names_size}{Numeric. Size of group name labels.}
+\item{group_names_size}{Numeric. Size of group name labels. #groups}
 
-\item{group_names_face}{Character. Font face for group name labels.}
+\item{group_names_face}{Character. Font face for group name labels. #groups}
 
-\item{group_names_vjust}{Numeric. Vertical adjustment for group name labels.}
+\item{group_names_vjust}{Numeric. Vertical adjustment for group name labels. #groups}
 
 \item{expandTop}{Numeric vector. Top expansion for group names, applied with
-ggplot2::scale_y_discrete() and ggplot2::expansion().}
+ggplot2::scale_y_discrete() and ggplot2::expansion(). #groups}
 
 \item{clipPlotOff}{Logical. If TRUE, allows group names to extend beyond the
-panel using ggplot2::coord_cartesian().}
+panel using ggplot2::coord_cartesian(). #groups}
 
-\item{subgroup_sepline_colour}{Color for subgroup rectangle outlines.}
+\item{subgroup_sepline_colour}{Color for subgroup rectangle outlines. #groups #colours}
 
 \item{subgroup_sepline_size}{Numeric. Line width for subgroup rectangle
-outlines.}
+outlines. #groups}
 
-\item{plt}{Logical. If \code{TRUE}, prints the plot.}
+\item{plt}{Logical. If \code{TRUE}, prints the plot. #output}
 
-\item{rtn_plot}{Logical. If \code{TRUE}, returns the \code{ggplot} object.}
+\item{rtn_plot}{Logical. If \code{TRUE}, returns the \code{ggplot} object. #output}
 }
 \value{
 If \code{rtn_plot = TRUE}, a \code{ggplot} object; otherwise \code{NULL}
@@ -112,9 +112,30 @@ If \code{rtn_plot = TRUE}, a \code{ggplot} object; otherwise \code{NULL}
 }
 \description{
 Draws a correlation heatmap from a square matrix \code{S}, optionally reordering
-variables
-by groups, adding block separators (and subgroup rectangles), and overlaying
-numeric correlation labels.
+variables by groups, adding block separators (and subgroup rectangles), and
+overlaying numeric correlation labels.
+}
+\examples{
+S = cor(mtcars[, 1:6])
+g = list(engine = c(2, 3, 4), other = c(1, 5, 6))
+
+# group names with the default space
+plotcor(S, groups = g, add_group_names = TRUE)
+
+# more space above the matrix for larger group names
+plotcor(S, groups = g, add_group_names = TRUE, group_names_size = 6,
+        expandTop = 0.15)
+
+S = cor(mtcars[, 1:6])
+g = list(engine = c(2, 3, 4), other = c(1, 5, 6))
+
+# group names with the default space
+plotcor(S, groups = g, add_group_names = TRUE)
+
+# more space above the matrix for larger group names
+plotcor(S, groups = g, add_group_names = TRUE, group_names_size = 6,
+        expandTop = 0.15)
+
 }
 \seealso{
 \code{\link[ggplot2]{ggplot}}

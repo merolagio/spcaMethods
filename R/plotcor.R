@@ -18,61 +18,81 @@ melt_S = function(S) {
 #' Correlation heatmap with optional grouping and annotations
 #'
 #' Draws a correlation heatmap from a square matrix `S`, optionally reordering
-#'   variables
-#' by groups, adding block separators (and subgroup rectangles), and overlaying
-#'   numeric correlation labels.
+#'   variables by groups, adding block separators (and subgroup rectangles), and
+#'    overlaying numeric correlation labels.
 #'
 #' @param S A square numeric matrix (typically a correlation matrix) with values
-#'   in \eqn{[-1, 1]}. Rows/columns are reordered if `groups` is provided.
+#'   in \eqn{[-1, 1]}. Rows/columns are reordered if `groups` is provided. #data
 #' @param axis_labels Controls axis labels. `TRUE` uses column/row names if
 #'   available (otherwise uses `V1, ..., Vp`); `FALSE` or `"none"` removes
-#'   labels. A character/factor vector can be supplied to use custom labels.
+#'   labels. A character/factor vector can be supplied to use custom labels. #labels
 #' @param groups Optional grouping information used to reorder variables and
 #'   (optionally) draw separators. Accepted inputs: `FALSE` (no grouping), a
 #'   permutation vector of indices `1:p`, a character/factor vector of length
-#'   `p` (group labels), or a list of integer vectors (one per group).
+#'   `p` (group labels), or a list of integer vectors (one per group). #groups
 #' @param subgroups Optional subgroup specification (same accepted formats as
 #'   `groups`). When provided and groups are separated, subgroup rectangles are
-#'   drawn.
+#'   drawn. #groups
 #' @param separate_groups Logical or numeric. If positive, draws separators
-#'   between groups with the specified line width.
-#' @param group_sepline Color for group separator lines.
+#'   between groups with the specified line width. #groups
+#' @param group_sepline Color for group separator lines. #groups #colours
 #' @param bnw Logical. If `TRUE`, uses a black/white fill scale; otherwise uses
-#'   a diverging scale.
+#'   a diverging scale. #colours
 #' @param addlabels Logical. If `TRUE`, overlays numeric correlation labels
-#'   inside cells.
+#'   inside cells. #labels
 #' @param thresholdFontColLabels Numeric. Threshold used to choose black/white
-#'   text for overlaid labels (relative to the displayed values).
-#' @param label_size Numeric. Size of overlaid labels.
+#'   text for overlaid labels (relative to the displayed values). #labels
+#' @param label_size Numeric. Size of overlaid labels. #labels
 #' @param label_face Character. Font face for overlaid labels (e.g., `"plain"`,
-#'   `"bold"`).
+#'   `"bold"`). #labels
 #' @param lowcol,highcol Length-2 character vectors. Colors used for the
-#'   diverging fill scale (only the first element is used).
-#' @param axis_lab_size Numeric. Axis label text size.
+#'   diverging fill scale (only the first element is used). #colours
+#' @param axis_lab_size Numeric. Axis label text size. #labels
 #' @param bottom_axis_labels,side_axis_labels Logical. Whether to show x- and
-#'   y-axis labels.
+#'   y-axis labels. #labels
 #' @param add_group_names Logical. If `TRUE`, adds group names above the plot
-#'   (requires `separate_groups > 0` and grouped input).
+#'   (requires `separate_groups > 0` and grouped input). #groups
 #' @param group_names Optional character vector of group names (length must
 #'   match the number of groups). If `NULL` and groups are named, names are
-#'   used.
-#' @param group_names_size Numeric. Size of group name labels.
-#' @param group_names_face Character. Font face for group name labels.
-#' @param group_names_vjust Numeric. Vertical adjustment for group name labels.
+#'   used. #groups
+#' @param group_names_size Numeric. Size of group name labels. #groups
+#' @param group_names_face Character. Font face for group name labels. #groups
+#' @param group_names_vjust Numeric. Vertical adjustment for group name labels. #groups
 #' @param expandTop Numeric vector. Top expansion for group names, applied with
-#'   ggplot2::scale_y_discrete() and ggplot2::expansion().
+#'   ggplot2::scale_y_discrete() and ggplot2::expansion(). #groups
 #' @param clipPlotOff Logical. If TRUE, allows group names to extend beyond the
-#'   panel using ggplot2::coord_cartesian().
-#' @param subgroup_sepline_colour Color for subgroup rectangle outlines.
+#'   panel using ggplot2::coord_cartesian(). #groups
+#' @param subgroup_sepline_colour Color for subgroup rectangle outlines. #groups #colours
 #' @param subgroup_sepline_size Numeric. Line width for subgroup rectangle
-#'   outlines.
-#' @param plt Logical. If `TRUE`, prints the plot.
-#' @param rtn_plot Logical. If `TRUE`, returns the `ggplot` object.
+#'   outlines. #groups
+#' @param plt Logical. If `TRUE`, prints the plot. #output
+#' @param rtn_plot Logical. If `TRUE`, returns the `ggplot` object. #output
+#' @examples
+#' S = cor(mtcars[, 1:6])
+#' g = list(engine = c(2, 3, 4), other = c(1, 5, 6))
+#'
+#' # group names with the default space
+#' plotcor(S, groups = g, add_group_names = TRUE)
+#'
+#' # more space above the matrix for larger group names
+#' plotcor(S, groups = g, add_group_names = TRUE, group_names_size = 6,
+#'         expandTop = 0.15)
 #'
 #' @return If `rtn_plot = TRUE`, a `ggplot` object; otherwise `NULL`
 #'   (invisibly). If `plt = TRUE`, the plot is printed.
 #'
 #' @seealso \code{\link[ggplot2]{ggplot}}
+#'
+#' @examples
+#' S = cor(mtcars[, 1:6])
+#' g = list(engine = c(2, 3, 4), other = c(1, 5, 6))
+#'
+#' # group names with the default space
+#' plotcor(S, groups = g, add_group_names = TRUE)
+#'
+#' # more space above the matrix for larger group names
+#' plotcor(S, groups = g, add_group_names = TRUE, group_names_size = 6,
+#'         expandTop = 0.15)
 #'
 #' @export
 plotcor <- function (S, axis_labels = TRUE, groups = FALSE,
@@ -220,34 +240,23 @@ plotcor <- function (S, axis_labels = TRUE, groups = FALSE,
     stop("something wrong with vargrouop_list")
     else
       S = S[ind, ind]
-  if(axis_labels == FALSE){
+  # axis text, in the order of the reordered matrix
+  if (is.factor(axis_labels)) axis_labels = as.character(axis_labels)
+  no_labels = length(axis_labels) == 1L &&
+    (isFALSE(axis_labels) || identical(axis_labels, "none"))
+  if (no_labels) {
     bottom_axis_labels = FALSE
     side_axis_labels = FALSE
   }
-
-##  axislables = TRUE
-  if ( (axis_labels[1] == FALSE) || (axis_labels[1] == "none")) {
-    #dimnames(S) = NULL qui problema con melt sotto
-  }
-  else{
-    if (is.vector(axis_labels) & (length(axis_labels) > 1)) {
-      if (length(axis_labels) < p){
-        print("fewer labels than variables, axis_labels will be V1,..,Vp")
-      }
-    }
+  axis_text = colnames(S)
+  if (is.null(axis_text)) axis_text = rownames(S)
+  if (is.null(axis_text)) axis_text = paste0("V", ind)
+  if (!no_labels && !isTRUE(axis_labels)) {
+    if (length(axis_labels) == p)
+      axis_text = as.character(axis_labels)[ind]
     else
-      if (is.factor(axis_labels))
-        axis_labels <- as.character(axis_labels)
-    if (axis_labels[1] == TRUE){
-        if(all(is.null(dimnames(S))))
-          axislables = paste0("V", 1:p)
-        else{
-          if(is.null(colnames(S)))
-            axis_labels = paste0("V", 1:p)
-            axis_labels = paste0("V", 1:p)
-        }
+      message("axis_labels must have one label per variable; ignored")
   }
-}
 
 ## plot
   dat <- melt_S(S)
@@ -256,6 +265,14 @@ plotcor <- function (S, axis_labels = TRUE, groups = FALSE,
   ) +
     ggplot2::geom_raster() + ggplot2::xlab("") + ggplot2::ylab("") +
     ggplot2::theme(axis.text = ggplot2::element_text(size = axis_lab_size))
+  # melt_S puts variable 1 on the left and at the top
+  y_expand = if (expandTop[1] > 0)
+    ggplot2::expansion(mult = c(0.01, expandTop[length(expandTop)])) else ggplot2::waiver()
+  q = q +
+    ggplot2::scale_x_continuous(breaks = seq_len(p), labels = axis_text,
+                                minor_breaks = NULL) +
+    ggplot2::scale_y_continuous(breaks = seq_len(p), labels = rev(axis_text),
+                                minor_breaks = NULL, expand = y_expand)
   if (bottom_axis_labels == FALSE)
     q = q +  ggplot2::theme(axis.text.x = ggplot2::element_blank(),
                             axis.ticks = ggplot2::element_blank())
@@ -340,7 +357,7 @@ plotcor <- function (S, axis_labels = TRUE, groups = FALSE,
           if(add_group_names){
             st = cumsum(nvar) - nvar / 2 + 0.5
             hjustb = 0.5
-            top_y =  max(dat$Var2)
+            top_y =  max(dat$Var2) + 0.5  # upper edge of the top row
             q <- q +
               ggplot2::annotate(
                 "text",
@@ -351,12 +368,11 @@ plotcor <- function (S, axis_labels = TRUE, groups = FALSE,
                 size = group_names_size,
                 fontface = group_names_face
               )
-            if (expandTop[1] > 0)
-              q = q + ggplot2::scale_y_discrete(
-                expand = ggplot2::expansion(mult = c(0.01, expandTop))
-              )
 
-            if(clipPlotOff) q <- q + ggplot2::coord_cartesian(clip = "off")
+            if(clipPlotOff || !(expandTop[1] > 0))
+              q = q + ggplot2::coord_cartesian(clip = "off") +
+                ggplot2::theme(plot.margin = ggplot2::margin(
+                  t = 6 + 4 * group_names_size, r = 6, b = 6, l = 6))
           }
         }
       }
