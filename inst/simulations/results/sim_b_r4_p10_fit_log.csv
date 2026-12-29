@@ -1,0 +1,5 @@
+"scenario","seed","setting","method","rank_x","status","note"
+"sim_b_r4_p10_v95_b0",121,"matched","rspca",10,"ok","sample recovery failed: Component scores are dependent or numerically singular for S | model recovery failed: Component scores are dependent or numerically singular for S"
+"sim_b_r4_p10_v95_b0",163,"matched","rspca",10,"failed","Score columns are numerically linearly dependent"
+"sim_b_r4_p10_v95_b0",175,"matched","rspca",10,"failed","Score columns are numerically linearly dependent"
+"sim_b_r4_p10_v95_b0",188,"matched","rspca",10,"failed","Score columns are numerically linearly dependent"
