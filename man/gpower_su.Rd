@@ -29,9 +29,9 @@ a list with
 }
 \description{
 Computes one sparse weight vector with the single-unit GPower iteration of
-\code{GPower.m} (same iteration, stopping rule and pattern filling as \code{gpower()}
+\code{GPower.m} (same iteration, stopping rule and pattern filling as \code{spca_gpower()}
 with \code{block = FALSE}), but starting from \code{x0} instead of the largest-norm
-column of \code{X}. Plain R, for the uses \code{gpower()} does not cover:
+column of \code{X}. Plain R, for the uses \code{spca_gpower()} does not cover:
 \itemize{
 \item the PCA start of Guerra-Urzola et al. (2024), \code{GPower2.m}: component k
 starts at the k-th left singular vector of the data;

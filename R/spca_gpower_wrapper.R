@@ -91,14 +91,14 @@
 #' Rcpp::sourceCpp("gpower_byref2.cpp")   # not needed when built as a package
 #' set.seed(1)
 #' X = scale(matrix(rnorm(100 * 40), 100), scale = FALSE)
-#' fit = gpower(X, rho = 0.2, n_comps = 3, penalty = "l1")
+#' fit = spca_gpower(X, rho = 0.2, n_comps = 3, penalty = "l1")
 #' fit$cardinality
-#' fit2 = gpower(X, rho = 0.1, n_comps = 3, penalty = "l0", block = TRUE,
+#' fit2 = spca_gpower(X, rho = 0.1, n_comps = 3, penalty = "l0", block = TRUE,
 #'               mu = c(1, 0.5, 0.25))
 #' }
 #'
 #' @export
-gpower = function(X, rho, n_comps = 1L, penalty = c("l1", "l0"),
+spca_gpower = function(X, rho, n_comps = 1L, penalty = c("l1", "l0"),
                   block = FALSE, mu = rep(1, n_comps),
                   rho_scale = c("colnorm", "matlab"),
                   init = NULL, iter_max = 1000L, eps = 1e-4,
@@ -173,16 +173,16 @@ gpower = function(X, rho, n_comps = 1L, penalty = c("l1", "l0"),
                             " algorithm")),
     class = c("cspca", "spca", "list"))
   }, error = function(e) {
-    stop("gpower(): ", conditionMessage(e), call. = FALSE)
+    stop("spca_gpower(): ", conditionMessage(e), call. = FALSE)
   })
 }
 
 #' Single-unit GPower step with a chosen start point
 #'
 #' Computes one sparse weight vector with the single-unit GPower iteration of
-#' \code{GPower.m} (same iteration, stopping rule and pattern filling as \code{gpower()}
+#' \code{GPower.m} (same iteration, stopping rule and pattern filling as \code{spca_gpower()}
 #' with \code{block = FALSE}), but starting from \code{x0} instead of the largest-norm
-#' column of \code{X}. Plain R, for the uses \code{gpower()} does not cover:
+#' column of \code{X}. Plain R, for the uses \code{spca_gpower()} does not cover:
 #' \itemize{
 #'   \item the PCA start of Guerra-Urzola et al. (2024), \code{GPower2.m}: component k
 #'     starts at the k-th left singular vector of the data;
