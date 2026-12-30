@@ -19,33 +19,38 @@ spca_zou(
 )
 }
 \arguments{
-\item{X}{numeric matrix, observations in rows. Ignored when \code{gram} is given.}
+\item{X}{numeric matrix, observations in rows. Ignored when \code{gram} is given.
+#input}
 
-\item{n_comps}{number of components.}
+\item{n_comps}{number of components. #components}
 
 \item{para}{for \code{sparse = "penalty"}, the l1 penalties; for
 \code{sparse = "varnum"}, the numbers of non-zero weights. Recycled to length
-\code{n_comps}.}
+\code{n_comps}. #sparsity #penalty}
 
 \item{gram}{optional covariance or correlation matrix, used instead of \code{X}
 (\code{type = "Gram"} in \pkg{elasticnet}): \code{X} is then its square root.
 Negative eigenvalues within rounding tolerance are set to zero.
-More negative eigenvalues cause an error.}
+More negative eigenvalues cause an error. #input}
 
 \item{lambda}{ridge penalty (\eqn{\lambda_2}, SpaSM's \code{delta}). 0 gives the
-lasso. Use \code{\link{spca_soft}} for \code{lambda = Inf}.}
+lasso. Use \code{\link{spca_soft}} for \code{lambda = Inf}. #penalty}
 
-\item{sparse}{\code{"penalty"} or \code{"varnum"}, as in \pkg{elasticnet}.}
+\item{sparse}{\code{"penalty"} or \code{"varnum"}, as in \pkg{elasticnet}.
+#sparsity #penalty}
 
 \item{center, scale}{centre and scale the columns of \code{X} first
-(\pkg{elasticnet} always centres, and scales when \code{use.corr = TRUE}).}
+(\pkg{elasticnet} always centres, and scales when \code{use.corr = TRUE}).
+#preprocessing}
 
-\item{max_iter}{maximum number of alternating iterations.}
+\item{max_iter}{maximum number of alternating iterations. #computation}
 
-\item{eps_conv}{convergence tolerance (\pkg{elasticnet}'s \code{eps.conv}).}
+\item{eps_conv}{convergence tolerance (\pkg{elasticnet}'s \code{eps.conv}).
+#computation}
 
 \item{max_steps}{maximum number of LARS-EN steps per fit; 0 means
-\pkg{elasticnet}'s default, 50 times the maximal number of variables.}
+\pkg{elasticnet}'s default, 50 times the maximal number of variables.
+#computation}
 }
 \value{
 an object of class \code{c("cspca", "spca", "list")} with
@@ -79,9 +84,11 @@ same alternating algorithm: an elastic-net fit (ridge \code{lambda}) of each sco
 orthonormal coefficients.
 }
 \details{
-The data matrix is passed to C++ by reference (\code{Eigen::Map}), and \eqn{X'X} is
-never formed, so the function works with many more variables than observations.
-\code{X} is copied only when \code{center} or \code{scale} is \code{TRUE}; pass
+The data matrix is passed to C++ by reference (\code{Eigen::Map}). The fit
+depends on \code{X} only through \eqn{X'X}: when there are more observations
+than variables, the cross-product is computed in C++ and its square root is
+used instead of \code{X}, which is much faster and gives the same results.
+With more variables than observations \eqn{X'X} is never formed.
 preprocessed data with \code{center = FALSE} to avoid the copy.
 }
 \examples{

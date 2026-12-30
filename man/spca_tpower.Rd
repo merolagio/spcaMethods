@@ -16,25 +16,29 @@ spca_tpower(
 }
 \arguments{
 \item{X}{numeric matrix with observations in rows and variables in columns.
-Must be column-centred; no centering or scaling is performed internally.}
+Must be column-centred; no centering or scaling is performed internally.
+#input}
 
 \item{cardinality}{maximum number of nonzero weights per component, between
 1 and ncol(X); recycled to length n_comps. No automatic tuning is
-performed.}
+performed. #sparsity}
 
-\item{n_comps}{number of components.}
+\item{n_comps}{number of components. #components}
 
 \item{warm_start}{logical; run cardinalities 8k, 4k, 2k, k as in Section
-4.1.1, capped at ncol(X), with duplicates removed. Default TRUE.}
+4.1.1, capped at ncol(X), with duplicates removed. Default TRUE.
+#initialization}
 
 \item{init}{optional ncol(X)-by-n_comps matrix of nonzero starting vectors
 (a vector is accepted for one component). Default: leading eigenvector of
-the current deflated Gram matrix. Each start is truncated and normalized.}
+the current deflated Gram matrix. Each start is truncated and normalized.
+#initialization}
 
-\item{iter_max}{maximum iterations per warm-start stage.}
+\item{iter_max}{maximum iterations per warm-start stage. #computation}
 
 \item{eps}{tolerance on the Euclidean change of the unit weight vector,
-allowing for a sign reversal. The paper does not specify this tolerance.}
+allowing for a sign reversal. The paper does not specify this tolerance.
+#computation}
 }
 \value{
 An object of class c("cspca", "spca", "list") containing:

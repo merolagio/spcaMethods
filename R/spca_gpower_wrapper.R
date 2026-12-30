@@ -34,36 +34,37 @@
 #' }
 #'
 #' @param X numeric matrix, \eqn{p \times n}: observations in rows, variables in
-#'   columns (as in \code{GPower.m}). Usually column-centred.
+#'   columns (as in \code{GPower.m}). Usually column-centred. #input
 #' @param rho sparsity parameters, relative to their upper bound, so values in
 #'   \eqn{[0, 1)}; recycled to length \code{n_comps}. 
-#'   Larger values give sparser weights.
-#' @param n_comps number of components.
-#' @param penalty \code{"l1"} or \code{"l0"}.
+#'   Larger values give sparser weights. #sparsity #penalty
+#' @param n_comps number of components. #components
+#' @param penalty \code{"l1"} or \code{"l0"}. #sparsity #penalty
 #' @param block if \code{FALSE}, components are computed one at a time with
 #'   deflation; if \code{TRUE}, all \code{n_comps} components are computed
 #'    together.
-#'   Ignored when \code{n_comps = 1}.
+#'   Ignored when \code{n_comps = 1}. #extraction
 #' @param mu weights of the block algorithm, length \code{n_comps}. Distinct weights
 #'   break the symmetry between components (the paper uses decreasing values).
-#'   Ignored when \code{block = FALSE}.
+#'   Ignored when \code{block = FALSE}. #extraction
 #' @param rho_scale \code{"colnorm"} (default) or \code{"matlab"}; 
 #'   see the section on differences from GPower.m. Only used by the block
-#'   algorithms.
+#'   algorithms. #penalty
 #' @param init optional \eqn{p \times (n_comps - 1)} matrix used, together with the
 #'   variable of largest norm, to start the block algorithm. By default it is
 #'   drawn with \code{rnorm}, so \code{set.seed()} makes results reproducible.
+#'   #initialization
 #' @param initialization Sequential starts for either penalty. \code{"maxnorm"}
 #'   uses the largest-norm column after each deflation. \code{"pca"} uses
 #'   successive left singular vectors of the original X, without additional
 #'   centering or scaling (Guerra-Urzola et al. with the l1 penalty).
 #'   \code{"user"} uses the columns of \code{initial_vectors}.
-#'   For block extraction use \code{init} instead.
+#'   For block extraction use \code{init} instead. #initialization
 #' @param initial_vectors Numeric matrix with nrow(X) rows and n_comps
 #'   finite, nonzero columns. Required only for \code{"user"}. Each column
-#'   is normalized internally.
-#' @param iter_max maximum number of iterations.
-#' @param eps tolerance on the relative change of the objective.
+#'   is normalized internally. #initialization
+#' @param iter_max maximum number of iterations. #computation
+#' @param eps tolerance on the relative change of the objective. #computation
 #'
 #' @return an object of class \code{c("cspca", "spca", "list")} with
 #'   \item{weights}{\eqn{ncol(X) \times n_comps} matrix of sparse weights,
@@ -193,11 +194,13 @@ spca_gpower = function(X, rho, n_comps = 1L, penalty = c("l1", "l0"),
 #' the next component.
 #'
 #' @param X numeric matrix, \eqn{p \times n}: observations in rows, variables in columns.
+#'   #input
 #' @param rho sparsity parameter relative to its upper bound, in \eqn{[0, 1)}.
-#' @param x0 start vector of length \code{nrow(X)}.
-#' @param penalty \code{"l1"} or \code{"l0"}.
-#' @param iter_max maximum number of iterations.
-#' @param eps tolerance on the relative change of the objective.
+#'   #sparsity #penalty
+#' @param x0 start vector of length \code{nrow(X)}. #initialization
+#' @param penalty \code{"l1"} or \code{"l0"}. #sparsity #penalty
+#' @param iter_max maximum number of iterations. #computation
+#' @param eps tolerance on the relative change of the objective. #computation
 #'
 #' @return a list with
 #'   \item{z}{sparse weight vector of length \code{ncol(X)}, unit norm (or zero).}

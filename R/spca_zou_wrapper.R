@@ -7,29 +7,36 @@
 #' \eqn{X a_k} on \eqn{X} gives the sparse weights, and a Procrustes step gives the
 #' orthonormal coefficients.
 #'
-#' The data matrix is passed to C++ by reference (\code{Eigen::Map}), and \eqn{X'X} is
-#' never formed, so the function works with many more variables than observations.
-#' \code{X} is copied only when \code{center} or \code{scale} is \code{TRUE}; pass
+#' The data matrix is passed to C++ by reference (\code{Eigen::Map}). The fit
+#' depends on \code{X} only through \eqn{X'X}: when there are more observations
+#' than variables, the cross-product is computed in C++ and its square root is
+#' used instead of \code{X}, which is much faster and gives the same results.
+#' With more variables than observations \eqn{X'X} is never formed.
 #' preprocessed data with \code{center = FALSE} to avoid the copy.
 #'
 #' @param X numeric matrix, observations in rows. Ignored when \code{gram} is given.
-#' @param n_comps number of components.
+#'   #input
+#' @param n_comps number of components. #components
 #' @param para for \code{sparse = "penalty"}, the l1 penalties; for
 #'   \code{sparse = "varnum"}, the numbers of non-zero weights. Recycled to length
-#'   \code{n_comps}.
+#'   \code{n_comps}. #sparsity #penalty
 #' @param gram optional covariance or correlation matrix, used instead of \code{X}
 #'   (\code{type = "Gram"} in \pkg{elasticnet}): \code{X} is then its square root.
 #'   Negative eigenvalues within rounding tolerance are set to zero.
-#'   More negative eigenvalues cause an error.
+#'   More negative eigenvalues cause an error. #input
 #' @param lambda ridge penalty (\eqn{\lambda_2}, SpaSM's \code{delta}). 0 gives the
-#'   lasso. Use \code{\link{spca_soft}} for \code{lambda = Inf}.
+#'   lasso. Use \code{\link{spca_soft}} for \code{lambda = Inf}. #penalty
 #' @param sparse \code{"penalty"} or \code{"varnum"}, as in \pkg{elasticnet}.
+#'   #sparsity #penalty
 #' @param center,scale centre and scale the columns of \code{X} first
 #'   (\pkg{elasticnet} always centres, and scales when \code{use.corr = TRUE}).
-#' @param max_iter maximum number of alternating iterations.
+#'   #preprocessing
+#' @param max_iter maximum number of alternating iterations. #computation
 #' @param eps_conv convergence tolerance (\pkg{elasticnet}'s \code{eps.conv}).
+#'   #computation
 #' @param max_steps maximum number of LARS-EN steps per fit; 0 means
 #'   \pkg{elasticnet}'s default, 50 times the maximal number of variables.
+#'   #computation
 #'
 #' @return an object of class \code{c("cspca", "spca", "list")} with
 #'   \item{weights}{\eqn{p \times n_comps} matrix of sparse weights,
@@ -94,11 +101,15 @@ spca_zou = function(X = NULL, n_comps = 1L, para, gram = NULL, lambda = 1e-6,
   if (lambda < 0) stop("lambda must be non-negative")
   if (is.infinite(lambda)) stop("for lambda = Inf use spca_soft()")
   para = as.double(rep_len(para, n_comps))
+  cn = colnames(X)
+  # tall data: the square root of X'X has the same fit and only p rows
+  if (is.null(gram) && nrow(X) > ncol(X))
+    X = gramRootC(matMultC(X, X, transA = TRUE))
   fit = .spca_zou_cpp(X, n_comps, para, as.double(lambda),
                       sparse == "varnum", as.integer(max_iter),
                       as.double(eps_conv), as.integer(max_steps))
   W = fit$P
-  dimnames(W) = list(colnames(X), paste0("sPC", seq_len(n_comps)))
+  dimnames(W) = list(cn, paste0("sPC", seq_len(n_comps)))
   structure(list(
     weights = W, n_comps = n_comps, cardinality = colSums(W != 0),
     pev = fit$pev, coefficients = fit$Q, pev_pq = fit$pev_pq,
@@ -122,16 +133,18 @@ spca_zou = function(X = NULL, n_comps = 1L, para, gram = NULL, lambda = 1e-6,
 #' preprocessed, as in MEDA; autoscale it first if needed.
 #'
 #' @param X numeric matrix, observations in rows. Ignored when \code{gram} is given.
-#' @param n_comps number of components.
+#'   #input
+#' @param n_comps number of components. #components
 #' @param stop per component: a negative value \code{-k} keeps the \code{k} largest
 #'   weights; a non-negative value is the soft threshold. Recycled to length
-#'   \code{n_comps}.
+#'   \code{n_comps}. #sparsity
 #' @param gram optional cross-product matrix \eqn{X'X}, used instead of \code{X}
 #'   via its positive semidefinite square root.
 #'   Negative eigenvalues within rounding tolerance are set to zero.
-#'   More negative eigenvalues cause an error.
-#' @param tol stopping tolerance (MEDA default 1e-15).
+#'   More negative eigenvalues cause an error. #input
+#' @param tol stopping tolerance (MEDA default 1e-15). #computation
 #' @param max_iter maximum number of iterations (MEDA default 1000).
+#'   #computation
 #'
 #' @return an object of class \code{c("cspca", "spca", "list")} with the
 #'   elements of \code{\link{spca_zou}}: \code{weights}, \code{n_comps},
@@ -219,20 +232,20 @@ spca_soft = function(X = NULL, n_comps = 1L, stop, gram = NULL, tol = 1e-15,
 #' \eqn{X'X} is never formed.
 #'
 #' @param X numeric matrix, observations in rows, already preprocessed
-#'   (column-centred, and scaled if wanted); it is used as it is.
-#' @param n_comps number of components.
+#'   (column-centred, and scaled if wanted); it is used as it is. #input
+#' @param n_comps number of components. #components
 #' @param card number of non-zero weights of each component (recycled to
 #'   length \code{n_comps}); \code{NULL} (default) chooses them by the sPCA_M
-#'   rule.
+#'   rule. #sparsity
 #' @param alpha smallest fraction of the PEV of PCA that the first k
 #'   components must explain (sPCA_M rule). Ignored when \code{card} is
-#'   given.
+#'   given. #sparsity #vexp
 #' @param lambda ridge parameter of the elastic net (\eqn{\delta} in SpaSM);
-#'   \code{Inf} gives soft thresholding.
-#' @param max_iter maximum number of iterations per component.
-#' @param eps_conv convergence tolerance on \eqn{\beta_k}.
+#'   \code{Inf} gives soft thresholding. #penalty
+#' @param max_iter maximum number of iterations per component. #computation
+#' @param eps_conv convergence tolerance on \eqn{\beta_k}. #computation
 #' @param max_steps maximum number of LARS-EN steps; 0 means 50 times the
-#'   largest number of variables.
+#'   largest number of variables. #computation
 #'
 #' @return an object of class \code{c("cspca", "spca", "list")} with
 #'   \item{weights}{\eqn{p \times n_comps} matrix of sparse weights

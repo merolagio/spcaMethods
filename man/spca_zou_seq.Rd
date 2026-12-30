@@ -17,27 +17,27 @@ spca_zou_seq(
 }
 \arguments{
 \item{X}{numeric matrix, observations in rows, already preprocessed
-(column-centred, and scaled if wanted); it is used as it is.}
+(column-centred, and scaled if wanted); it is used as it is. #input}
 
-\item{n_comps}{number of components.}
+\item{n_comps}{number of components. #components}
 
 \item{card}{number of non-zero weights of each component (recycled to
 length \code{n_comps}); \code{NULL} (default) chooses them by the sPCA_M
-rule.}
+rule. #sparsity}
 
 \item{alpha}{smallest fraction of the PEV of PCA that the first k
 components must explain (sPCA_M rule). Ignored when \code{card} is
-given.}
+given. #sparsity #vexp}
 
 \item{lambda}{ridge parameter of the elastic net (\eqn{\delta} in SpaSM);
-\code{Inf} gives soft thresholding.}
+\code{Inf} gives soft thresholding. #penalty}
 
-\item{max_iter}{maximum number of iterations per component.}
+\item{max_iter}{maximum number of iterations per component. #computation}
 
-\item{eps_conv}{convergence tolerance on \eqn{\beta_k}.}
+\item{eps_conv}{convergence tolerance on \eqn{\beta_k}. #computation}
 
 \item{max_steps}{maximum number of LARS-EN steps; 0 means 50 times the
-largest number of variables.}
+largest number of variables. #computation}
 }
 \value{
 an object of class \code{c("cspca", "spca", "list")} with

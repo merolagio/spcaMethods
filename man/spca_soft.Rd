@@ -14,22 +14,24 @@ spca_soft(
 )
 }
 \arguments{
-\item{X}{numeric matrix, observations in rows. Ignored when \code{gram} is given.}
+\item{X}{numeric matrix, observations in rows. Ignored when \code{gram} is given.
+#input}
 
-\item{n_comps}{number of components.}
+\item{n_comps}{number of components. #components}
 
 \item{stop}{per component: a negative value \code{-k} keeps the \code{k} largest
 weights; a non-negative value is the soft threshold. Recycled to length
-\code{n_comps}.}
+\code{n_comps}. #sparsity}
 
 \item{gram}{optional cross-product matrix \eqn{X'X}, used instead of \code{X}
 via its positive semidefinite square root.
 Negative eigenvalues within rounding tolerance are set to zero.
-More negative eigenvalues cause an error.}
+More negative eigenvalues cause an error. #input}
 
-\item{tol}{stopping tolerance (MEDA default 1e-15).}
+\item{tol}{stopping tolerance (MEDA default 1e-15). #computation}
 
-\item{max_iter}{maximum number of iterations (MEDA default 1000).}
+\item{max_iter}{maximum number of iterations (MEDA default 1000).
+#computation}
 }
 \value{
 an object of class \code{c("cspca", "spca", "list")} with the

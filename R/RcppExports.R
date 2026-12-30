@@ -89,8 +89,24 @@ centeredSumC <- function(X, Y, N) {
     .Call(`_spcaMethods_centeredSumC`, X, Y, N)
 }
 
+dataRankC <- function(X, tol = 1e-7) {
+    .Call(`_spcaMethods_dataRankC`, X, tol)
+}
+
 recoveryC <- function(W, S, Psi, Phi, Total, cross = NULL) {
     .Call(`_spcaMethods_recoveryC`, W, S, Psi, Phi, Total, cross)
+}
+
+sampleFactorC <- function(Y, M) {
+    .Call(`_spcaMethods_sampleFactorC`, Y, M)
+}
+
+compactRecoveryC <- function(W, X, Y, N, F, phi, model, custom = NULL) {
+    .Call(`_spcaMethods_compactRecoveryC`, W, X, Y, N, F, phi, model, custom)
+}
+
+.spca_naive_cpp <- function(V, k, sizes, groups) {
+    .Call(`_spcaMethods_spca_naive_cpp`, V, k, sizes, groups)
 }
 
 .spca_rsvd_cpp <- function(X, n_zeros, grid, drop, iter_max, eps, gu_deflation = FALSE) {
@@ -127,5 +143,9 @@ vifXC <- function(X, ind = NULL, tol = 1e-10) {
 
 vifSC <- function(S, ind = NULL, tol = 1e-10) {
     .Call(`_spcaMethods_vifSC`, S, ind, tol)
+}
+
+vifSelectedXC <- function(X, selected, tol = 1e-10) {
+    .Call(`_spcaMethods_vifSelectedXC`, X, selected, tol)
 }
 

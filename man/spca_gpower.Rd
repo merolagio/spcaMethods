@@ -21,47 +21,48 @@ spca_gpower(
 }
 \arguments{
 \item{X}{numeric matrix, \eqn{p \times n}: observations in rows, variables in
-columns (as in \code{GPower.m}). Usually column-centred.}
+columns (as in \code{GPower.m}). Usually column-centred. #input}
 
 \item{rho}{sparsity parameters, relative to their upper bound, so values in
 \eqn{[0, 1)}; recycled to length \code{n_comps}.
-Larger values give sparser weights.}
+Larger values give sparser weights. #sparsity #penalty}
 
-\item{n_comps}{number of components.}
+\item{n_comps}{number of components. #components}
 
-\item{penalty}{\code{"l1"} or \code{"l0"}.}
+\item{penalty}{\code{"l1"} or \code{"l0"}. #sparsity #penalty}
 
 \item{block}{if \code{FALSE}, components are computed one at a time with
 deflation; if \code{TRUE}, all \code{n_comps} components are computed
 together.
-Ignored when \code{n_comps = 1}.}
+Ignored when \code{n_comps = 1}. #extraction}
 
 \item{mu}{weights of the block algorithm, length \code{n_comps}. Distinct weights
 break the symmetry between components (the paper uses decreasing values).
-Ignored when \code{block = FALSE}.}
+Ignored when \code{block = FALSE}. #extraction}
 
 \item{rho_scale}{\code{"colnorm"} (default) or \code{"matlab"};
 see the section on differences from GPower.m. Only used by the block
-algorithms.}
+algorithms. #penalty}
 
 \item{init}{optional \eqn{p \times (n_comps - 1)} matrix used, together with the
 variable of largest norm, to start the block algorithm. By default it is
-drawn with \code{rnorm}, so \code{set.seed()} makes results reproducible.}
+drawn with \code{rnorm}, so \code{set.seed()} makes results reproducible.
+#initialization}
 
-\item{iter_max}{maximum number of iterations.}
+\item{iter_max}{maximum number of iterations. #computation}
 
-\item{eps}{tolerance on the relative change of the objective.}
+\item{eps}{tolerance on the relative change of the objective. #computation}
 
 \item{initialization}{Sequential starts for either penalty. \code{"maxnorm"}
 uses the largest-norm column after each deflation. \code{"pca"} uses
 successive left singular vectors of the original X, without additional
 centering or scaling (Guerra-Urzola et al. with the l1 penalty).
 \code{"user"} uses the columns of \code{initial_vectors}.
-For block extraction use \code{init} instead.}
+For block extraction use \code{init} instead. #initialization}
 
 \item{initial_vectors}{Numeric matrix with nrow(X) rows and n_comps
 finite, nonzero columns. Required only for \code{"user"}. Each column
-is normalized internally.}
+is normalized internally. #initialization}
 }
 \value{
 an object of class \code{c("cspca", "spca", "list")} with

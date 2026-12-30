@@ -5,18 +5,22 @@
 #'
 #' @param X numeric matrix with observations in rows and variables in columns.
 #'   Must be column-centred; no centering or scaling is performed internally.
+#'   #input
 #' @param cardinality maximum number of nonzero weights per component, between
 #'   1 and ncol(X); recycled to length n_comps. No automatic tuning is 
-#'   performed.
-#' @param n_comps number of components.
+#'   performed. #sparsity
+#' @param n_comps number of components. #components
 #' @param warm_start logical; run cardinalities 8k, 4k, 2k, k as in Section
 #'   4.1.1, capped at ncol(X), with duplicates removed. Default TRUE.
+#'   #initialization
 #' @param init optional ncol(X)-by-n_comps matrix of nonzero starting vectors
 #'   (a vector is accepted for one component). Default: leading eigenvector of
 #'   the current deflated Gram matrix. Each start is truncated and normalized.
-#' @param iter_max maximum iterations per warm-start stage.
+#'   #initialization
+#' @param iter_max maximum iterations per warm-start stage. #computation
 #' @param eps tolerance on the Euclidean change of the unit weight vector,
 #'   allowing for a sign reversal. The paper does not specify this tolerance.
+#'   #computation
 #'
 #' @details Each iteration multiplies the current weights by the deflated
 #'   Gram matrix, retains the largest absolute entries, and normalizes.

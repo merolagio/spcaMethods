@@ -12,6 +12,7 @@
 //
 // [[Rcpp::depends(RcppEigen)]]
 #include <RcppEigen.h>
+#include "shared_linalg.h"
 
 typedef Eigen::Map<Eigen::MatrixXd> MapMat;
 typedef Eigen::Map<Eigen::VectorXd> MapVec;
@@ -28,19 +29,6 @@ inline bool stop_rule(double f, double f_prev, int iter, int iter_max, double ep
   double rel = abs_rel ? std::abs(f - f_prev) / std::abs(f_prev) : 
   (f - f_prev) / f_prev;
   return (iter > 2 && rel < eps) || iter > iter_max;
-}
-
-// polar factor U V' of the thin SVD of G (p x m, m small)
-inline MatrixXd polar(const MatrixXd& G) {
-  Eigen::JacobiSVD<MatrixXd> svd(G, Eigen::ComputeThinU | Eigen::ComputeThinV);
-  return svd.matrixU() * svd.matrixV().transpose();
-}
-
-inline void normalize_cols(MatrixXd& Z) {
-  for (Index i = 0; i < Z.cols(); ++i) {
-    double nz = Z.col(i).norm();
-    if (nz > 0) Z.col(i) /= nz;
-  }
 }
 
 // The deflated matrix A_k = A - Y_k Z_k' of the single-unit algorithm, never formed.

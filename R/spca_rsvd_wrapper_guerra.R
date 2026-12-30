@@ -40,22 +40,25 @@
 #' }
 #'
 #' @param X numeric matrix, \eqn{n \times p}: observations in rows, variables
-#'   in columns. Must be column-centred.
-#' @param n_comps number of components.
+#'   in columns. Must be column-centred. #input
+#' @param n_comps number of components. #components
 #' @param cardinality Number of nonzero weights per component, recycled to
 #'   length \code{n_comps}. The default \code{NULL} uses the CPEV rule.
+#'   #sparsity
 #' @param deflation \code{"original"} (default) subtracts the outer product
 #'   of the unit left vector and the soft-thresholded coefficients.
 #'   \code{"gu"} first rescales those coefficients to the leading singular
-#'   value of the current residual, as in Guerra-Urzola et al.
+#'   value of the current residual, as in Guerra-Urzola et al. #extraction
 #' @param drop largest relative drop of CPEV from its value at j = 0 allowed
 #'   by the ad hoc rule. Ignored when \code{cardinality} is given.
+#'   #sparsity #vexp
 #' @param n_zeros_grid numbers of zeros tried by the ad hoc rule; 0 is always
 #'   added. The default \code{0:(ncol(X) - 1)} costs one fit of Algorithm 1
 #'   per value and component, so a coarser grid is advisable for large p.
-#'   Ignored when \code{cardinality} is given.
-#' @param iter_max maximum number of iterations per component.
+#'   Ignored when \code{cardinality} is given. #sparsity
+#' @param iter_max maximum number of iterations per component. #computation
 #' @param eps tolerance on the change of the unit vector u between iterations.
+#'   #computation
 #'
 #' @return an object of class \code{c("cspca", "spca", "list")} with
 #'   \item{weights}{\eqn{p \times n_comps} matrix of sparse weights, unit

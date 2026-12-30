@@ -7,17 +7,19 @@
 gpower_su(X, rho, x0, penalty = c("l1", "l0"), iter_max = 1000L, eps = 1e-04)
 }
 \arguments{
-\item{X}{numeric matrix, \eqn{p \times n}: observations in rows, variables in columns.}
+\item{X}{numeric matrix, \eqn{p \times n}: observations in rows, variables in columns.
+#input}
 
-\item{rho}{sparsity parameter relative to its upper bound, in \eqn{[0, 1)}.}
+\item{rho}{sparsity parameter relative to its upper bound, in \eqn{[0, 1)}.
+#sparsity #penalty}
 
-\item{x0}{start vector of length \code{nrow(X)}.}
+\item{x0}{start vector of length \code{nrow(X)}. #initialization}
 
-\item{penalty}{\code{"l1"} or \code{"l0"}.}
+\item{penalty}{\code{"l1"} or \code{"l0"}. #sparsity #penalty}
 
-\item{iter_max}{maximum number of iterations.}
+\item{iter_max}{maximum number of iterations. #computation}
 
-\item{eps}{tolerance on the relative change of the objective.}
+\item{eps}{tolerance on the relative change of the objective. #computation}
 }
 \value{
 a list with

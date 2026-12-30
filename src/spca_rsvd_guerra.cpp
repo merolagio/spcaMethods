@@ -8,8 +8,8 @@
 // (U is n x k, Vt is p x k). The start vector of each component is the leading
 // singular vector of the residual, taken from its min(n, p) square Gram matrix.
 //
-// [[Rcpp::depends(RcppEigen)]]
-#include <RcppEigen.h>
+// [[Rcpp::depends(RcppEigen, RSpectra)]]
+#include "leading_spectra.h"
 #include <algorithm>
 #include <vector>
 
@@ -55,35 +55,31 @@ inline double kth_smallest_abs(const VectorXd& y, int n_zeros) {
   return a[n_zeros - 1];
 }
 
-// Leading left singular vector u of the residual R, from the Gram matrix of R
-// on the smaller side (G0 is the Gram matrix of X on that side).
-VectorXd start_vector(const Residual& R, const MatrixXd& G0, bool wide,
-                      double& sigma1) {
-  const MapMat& X = R.X;
-  MatrixXd G = G0;
-  const Index k = R.k;
-  if (k) {
-    const auto Uk = R.U.leftCols(k);
-    const auto Vk = R.Vt.leftCols(k);
-    if (wide) {        // R R' = X X' - X Vk Uk' - Uk Vk' X' + Uk Vk'Vk Uk'
-      MatrixXd XV = X * Vk;
-      G.noalias() -= XV * Uk.transpose();
-      G.noalias() -= Uk * XV.transpose();
-      G.noalias() += Uk * (Vk.transpose() * Vk) * Uk.transpose();
-    } else {           // R'R = X'X - X'Uk Vk' - Vk Uk'X + Vk Uk'Uk Vk'
-      MatrixXd XU = X.transpose() * Uk;
-      G.noalias() -= XU * Vk.transpose();
-      G.noalias() -= Vk * XU.transpose();
-      G.noalias() += Vk * (Uk.transpose() * Uk) * Vk.transpose();
+// Apply the deflated Gram operator without forming a residual matrix.
+VectorXd start_vector(const Residual& R, bool wide, double& sigma1) {
+  const int n=std::min(R.X.rows(),R.X.cols());
+  VectorXd x(n), y(n), tmp(std::max(R.X.rows(),R.X.cols()));
+  spca_partial::Operator op{n,[&](const double* in,double* out) {
+    x=Eigen::Map<const VectorXd>(in,n);
+    if(wide) {R.tmul(x,tmp); R.mul(tmp,y);}
+    else {R.mul(x,tmp); R.tmul(tmp,y);}
+    Eigen::Map<VectorXd>(out,n)=y;
+  }};
+  auto eig=spca_partial::solve(op,1,[&]() {
+    MatrixXd G(n,n);
+    VectorXd e=VectorXd::Zero(n);
+    for(int j=0;j<n;++j) {
+      e(j)=1;
+      op.perform_op(e.data(),G.col(j).data());
+      e(j)=0;
     }
-  }
-  Eigen::SelfAdjointEigenSolver<MatrixXd> es(G);
-  const Index top = G.rows() - 1;                    // eigenvalues ascending
-  sigma1 = std::sqrt(std::max(0.0, es.eigenvalues()(top)));
-  if (wide) return es.eigenvectors().col(top);
-  VectorXd Xv(X.rows());
-  R.mul(es.eigenvectors().col(top), Xv);
-  return Xv / Xv.norm();
+    return G;
+  });
+  sigma1=std::sqrt(std::max(0.0,eig.values(0)));
+  if (!(sigma1>0)) Rcpp::stop("No residual singular direction");
+  if (wide) return eig.vectors.col(0);
+  R.mul(eig.vectors.col(0),tmp);
+  return tmp.normalized();
 }
 
 // Algorithm 1 for one component of the residual R, from the start vector u0,
@@ -144,10 +140,7 @@ Rcpp::List spca_rsvd_cpp(const Eigen::Map<Eigen::MatrixXd> X,
   const Index n = X.rows(), p = X.cols(), m = n_zeros.size();
   const Index ng = grid.size();
   const bool wide = n <= p;
-  // Gram matrix of X on the smaller side, used for the start vectors
-  MatrixXd G0 = wide ? MatrixXd(X * X.transpose())
-                     : MatrixXd(X.transpose() * X);
-  const double totvar = G0.trace();                  // tr(X'X)
+  const double totvar = X.squaredNorm();
   Residual R(X, m);
   MatrixXd V(p, m), cpev_grid(ng, m);
   VectorXd lambda(m), d(m), cpev_k(m);
@@ -156,7 +149,7 @@ Rcpp::List spca_rsvd_cpp(const Eigen::Map<Eigen::MatrixXd> X,
   for (Index c = 0; c < m; ++c) {
     // 1. start: leading singular vector of the residual
     double sigma1;
-    const VectorXd u0 = start_vector(R, G0, wide, sigma1);
+    const VectorXd u0 = start_vector(R, wide, sigma1);
     int nz = n_zeros(c);
     if (ng) {
       // Algorithm 3: CPEV of the first c + 1 PCs for each j in grid

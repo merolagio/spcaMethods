@@ -106,7 +106,8 @@ VectorXd vif_pinv(const MatrixXd& G, const VectorXd& g,
   const VectorXd& la = es.eigenvalues();
   const MatrixXd& V = es.eigenvectors();
   const double thr = tol * la(p - 1);               // relative to the largest
-  Index q = 0;                                      // number of zero eigenvalues
+  // number of zero eigenvalues
+  Index q = 0;
   while (q < p && la(q) <= thr) ++q;                // they are the first q
   const double inf = std::numeric_limits<double>::infinity();
   VectorXd vif(ind.size());
@@ -170,9 +171,32 @@ Eigen::VectorXd vifSC(const Eigen::Map<Eigen::MatrixXd> S,
   if (!S.allFinite())                               // off-diagonal NaN too
     Rcpp::stop("matrix contains missing or non-finite values");
   const VectorXd g = S.diagonal();
-  MatrixXd G = S;                                   // the one copy: S is read-only
+  // the one copy: S is read-only
+  MatrixXd G = S;
   VectorXd vif;
   if (vif_chol(G, g, idx, tol, vif)) return vif;
   G = S;                                            // G was overwritten
   return vif_pinv(G, g, idx, tol);
+}
+
+// One-based support. Only selected columns enter the regression.
+// [[Rcpp::export]]
+Eigen::VectorXd vifSelectedXC(const Eigen::Map<Eigen::MatrixXd>& X,
+                              Rcpp::IntegerVector selected, double tol=1e-10) {
+  const Index k=selected.size();
+  if (k<1 || k>X.cols()) Rcpp::stop("Invalid support size");
+  for(int j:selected) if(j<1 || j>X.cols()) Rcpp::stop("Invalid support index");
+  if(k==1) return VectorXd::Ones(1);
+  MatrixXd G(k,k);
+  auto fill=[&]() {
+    for(Index j=0;j<k;++j) for(Index i=j;i<k;++i)
+      G(i,j)=X.col(selected[i]-1).dot(X.col(selected[j]-1));
+  };
+  fill();
+  VectorXd g=G.diagonal(), vif;
+  check_finite(g);
+  auto idx=get_ind(R_NilValue,k);
+  if(vif_chol(G,g,idx,tol,vif)) return vif;
+  fill();
+  return vif_pinv(G,g,idx,tol);
 }
