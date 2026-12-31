@@ -8,7 +8,8 @@
 [![R-CMD-check](https://github.com/merolagio/spcaMethods/actions/workflows/R-CMD-check.yaml/badge.svg)](https://github.com/merolagio/spcaMethods/actions/workflows/R-CMD-check.yaml)
 [![GitHub
 version](https://img.shields.io/github/r-package/v/merolagio/spcaMethods/main)](https://github.com/merolagio/spcaMethods)
-<!-- [![CRAN status](https://www.r-pkg.org/badges/version/spca)](https://CRAN.R-project.org/package=spca) -->
+[![CRAN
+status](https://www.r-pkg.org/badges/version/spcaMethods)](https://CRAN.R-project.org/package=spcaMethods)
 [![License](https://img.shields.io/badge/license-AGPL--3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0.en.html)
 [![Lifecycle:
 maturing](https://img.shields.io/badge/lifecycle-maturing-blue.svg)](https://lifecycle.r-lib.org/articles/stages.html)
