@@ -2,38 +2,55 @@
 % Please edit documentation in R/compute_pev.R
 \name{compute_pev}
 \alias{compute_pev}
-\title{Percentage explained variance of sparse components}
+\title{Proportion of variance explained by sparse components}
 \usage{
-compute_pev(W, X = NULL, S = NULL)
+compute_pev(
+  W,
+  X = NULL,
+  S = NULL,
+  type = c("qr", "vanilla", "weights"),
+  cumulative = FALSE,
+  normalize = NULL
+)
 }
 \arguments{
-\item{W}{numeric matrix of weights, p x r (a vector is treated as p x 1).
-Each column holds the weights of one component.}
+\item{W}{Numeric weight matrix with one column per component, or a vector.}
 
-\item{X}{numeric data matrix, n x p, centred by the caller. Default NULL.
-Used when S is NULL. The total variance is sum(X^2).}
+\item{X}{Numeric data matrix with observations in rows, centred by the caller.}
 
-\item{S}{numeric covariance matrix, p x p, symmetric and positive
-diagonal. Default NULL. Used when X is NULL. The total variance is
-trace(S), so S must have the same scale as the data used to build it.}
+\item{S}{Covariance matrix of the variables in X.}
+
+\item{type}{One of \code{"qr"} (Zou), \code{"vanilla"} (component variance),
+or \code{"weights"} (Shen and Huang and Witten et al.).}
+
+\item{cumulative}{Return successive sums of the contributions.}
+
+\item{normalize}{Divide each nonzero weight column by its Euclidean norm.
+Defaults to TRUE for vanilla PEV. QR uses the supplied weights by default
+for compatibility with earlier versions. Weight projection is scale invariant.}
 }
 \value{
-numeric vector of length r, the pev of each component in column
-order. Values are not normalised, so they can sum to more than 1 if W
-is not normalised.
+A numeric vector with one entry per column of W.
 }
 \description{
-Computes the adjusted percentage explained variance (pev) of the components
-t_j = X w_j, following Zou, Hastie and Tibshirani (2006). The adjusted
-variance of t_j is R_jj^2 from the unpivoted QR decomposition T = QR of
-T = X W. Components are taken in column order, so component j is adjusted
-only for components 1, ..., j - 1. The pev is that adjusted variance divided
-by the total variance of X.
+Compute one contribution per component in the supplied column order.
+Supply either centred observations or their covariance matrix.
 }
 \details{
-Supply exactly one of X (data) or S (covariance matrix).
+All denominators use the total variance, proportional to
+\code{sum(X^2)} or \code{sum(diag(S))}. With \code{type = "qr"} the
+numerator is the squared length of the score after projecting out earlier
+scores. With \code{type = "vanilla"} it is the squared score length.
+Correlated components can count the same variance more than once.
 
-Calls the C++ functions \code{pevQRC} (data route, QR of X W) or
-\code{pevCovC} (covariance route, Cholesky of W' S W). Both give the same
-result when S = X'X / (n - 1).
+With \code{type = "weights"} the weights are orthogonalised in order
+and rescaled to unit length before computing the scores. The cumulative
+value is the proportion captured by projection onto the weight subspace.
+A direction already in the preceding span contributes zero for that
+projection. No variable covariance matrix is formed for the data route.
+}
+\examples{
+X = scale(iris[, 1:4], scale = FALSE)
+W = diag(4)[, 1:2]
+compute_pev(W, X, type = "weights", cumulative = TRUE)
 }

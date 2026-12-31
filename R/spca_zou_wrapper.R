@@ -25,7 +25,7 @@
 #'   Negative eigenvalues within rounding tolerance are set to zero.
 #'   More negative eigenvalues cause an error. #input
 #' @param lambda ridge penalty (\eqn{\lambda_2}, SpaSM's \code{delta}). 0 gives the
-#'   lasso. Use \code{\link{spca_soft}} for \code{lambda = Inf}. #penalty
+#'   lasso. Use \code{\link{spca_zou_soft}} for \code{lambda = Inf}. #penalty
 #' @param sparse \code{"penalty"} or \code{"varnum"}, as in \pkg{elasticnet}.
 #'   #sparsity #penalty
 #' @param center,scale centre and scale the columns of \code{X} first
@@ -69,7 +69,6 @@
 #'
 #' @examples
 #' \dontrun{
-#' Rcpp::sourceCpp("spca_zou.cpp")   # not needed when built as a package
 #' data(pitprops, package = "elasticnet")
 #' fit = spca_zou(gram = pitprops, n_comps = 6, para = c(0.06, 0.16, 0.1, 0.5, 0.5, 0.5))
 #' round(100 * fit$pev, 1)           # 28.0 14.0 13.3 7.4 6.8 6.2
@@ -99,7 +98,7 @@ spca_zou = function(X = NULL, n_comps = 1L, para, gram = NULL, lambda = 1e-6,
   if (n_comps < 1L || n_comps > min(dim(X)))
     stop("n_comps must be between 1 and min(nrow(X), ncol(X))")
   if (lambda < 0) stop("lambda must be non-negative")
-  if (is.infinite(lambda)) stop("for lambda = Inf use spca_soft()")
+  if (is.infinite(lambda)) stop("for lambda = Inf use spca_zou_soft()")
   para = as.double(rep_len(para, n_comps))
   cn = colnames(X)
   # tall data: the square root of X'X has the same fit and only p rows
@@ -115,6 +114,7 @@ spca_zou = function(X = NULL, n_comps = 1L, para, gram = NULL, lambda = 1e-6,
     pev = fit$pev, coefficients = fit$Q, pev_pq = fit$pev_pq,
     pev_pq_comp = fit$pev_pq_comp, iterations = fit$iterations,
     totvar = fit$totvar, method_name = "sPCA_Z",
+    fitting_function = "spca_zou",
     method_descrip = paste0("Sparse PCA of Zou et al. (2006), elastic net ",
                             "(LARS-EN), ridge ", lambda)),
     class = c("cspca", "spca", "list"))
@@ -156,14 +156,13 @@ spca_zou = function(X = NULL, n_comps = 1L, para, gram = NULL, lambda = 1e-6,
 #'
 #' @examples
 #' \dontrun{
-#' Rcpp::sourceCpp("spca_zou.cpp")
 #' X = scale(matrix(rnorm(30 * 200), 30))
-#' fit = spca_soft(X, n_comps = 3, stop = -4)
+#' fit = spca_zou_soft(X, n_comps = 3, stop = -4)
 #' fit$cardinality                   # 4 4 4
 #' }
 #'
 #' @export
-spca_soft = function(X = NULL, n_comps = 1L, stop, gram = NULL, tol = 1e-15,
+spca_zou_soft = function(X = NULL, n_comps = 1L, stop, gram = NULL, tol = 1e-15,
                      max_iter = 1000L) {
   tryCatch({
   if (!is.null(gram)) {
@@ -178,7 +177,7 @@ spca_soft = function(X = NULL, n_comps = 1L, stop, gram = NULL, tol = 1e-15,
   if (n_comps < 1L || n_comps > min(dim(X)))
     base::stop("n_comps must be between 1 and min(nrow(X), ncol(X))")
   stop = as.double(rep_len(stop, n_comps))
-  fit = .spca_soft_cpp(X, n_comps, stop, as.double(tol),
+  fit = .spca_zou_soft_cpp(X, n_comps, stop, as.double(tol),
                        as.integer(max_iter))
   W = fit$P
   dimnames(W) = list(colnames(X), paste0("sPC", seq_len(n_comps)))
@@ -187,11 +186,12 @@ spca_soft = function(X = NULL, n_comps = 1L, stop, gram = NULL, tol = 1e-15,
     pev = compute_pev(W, X), coefficients = fit$Q, pev_pq = fit$pev_pq,
     pev_pq_comp = fit$pev_pq_comp, iterations = fit$iterations,
     totvar = fit$totvar, method_name = "sPCA_soft",
+    fitting_function = "spca_zou_soft",
     method_descrip = paste0("Sparse PCA of Zou et al. (2006) with ridge ",
                             "Inf (soft thresholding, MEDA spcaZou)")),
     class = c("cspca", "spca", "list"))
   }, error = function(e) {
-    base::stop("spca_soft(): ", conditionMessage(e), call. = FALSE)
+    base::stop("spca_zou_soft(): ", conditionMessage(e), call. = FALSE)
   })
 }
 
@@ -278,7 +278,6 @@ spca_soft = function(X = NULL, n_comps = 1L, stop, gram = NULL, tol = 1e-15,
 #'
 #' @examples
 #' \dontrun{
-#' Rcpp::sourceCpp("spca_zou_tune.cpp")   # not needed when built as a package
 #' set.seed(1)
 #' X = scale(matrix(rnorm(100 * 40), 100))
 #' fm = spca_zou_seq(X, n_comps = 2)                   # sPCA_M rule
@@ -321,6 +320,7 @@ spca_zou_seq = function(X, n_comps = 1L, card = NULL, alpha = 0.95,
       pev_pq = fit$pev_pq, pev_pca = fit$pev_pca, lambda = fit$lambda,
       candidate = fit$candidate, n_fits = fit$n_fits,
       iterations = fit$iterations, method_name = "zSPCA_seq",
+    fitting_function = "spca_zou_seq",
       method_descrip = paste0("Sequential sparse PCA (Sjostrand et al. ",
                               "2018), cardinality ",
                               if (length(card) == 0L)

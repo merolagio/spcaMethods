@@ -7,7 +7,7 @@
 //                   at an l1 penalty or at a number of non-zero weights.
 //                   SpaSM's spca.m (used by Camacho et al. as spca_zouhastie)
 //                   implements the same algorithm.
-//  * spca_soft_cpp: spcaZou.m of the MEDA Toolbox v1.8 (Camacho et al.), the
+//  * spca_zou_soft_cpp: spcaZou.m of the MEDA Toolbox v1.8 (Camacho et al.), the
 //                   ridge = Inf case, where the elastic net reduces to soft
 //                   thresholding of X'X a_k.
 //
@@ -16,6 +16,7 @@
 
 // [[Rcpp::depends(RcppEigen, RSpectra)]]
 #include "lars_en.h"
+#include "pev.h"
 #include <vector>
 #include <algorithm>
 #include <limits>
@@ -53,25 +54,23 @@ Rcpp::List spca_zou_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
   }
   normalize_cols(beta);
   // adjusted variance of Zou et al.: QR of the scores
-  MatrixXd U = X * beta;
-  Eigen::HouseholderQR<MatrixXd> qr(U);
-  MatrixXd Rq = qr.matrixQR().topRows(K).triangularView<Eigen::Upper>();
-  VectorXd pev = Rq.diagonal().array().square() / totvar;
+  MatrixXd U = pev::scores(X,beta);
+  VectorXd adjusted = pev::qr(U,totvar);
   // orthonormal loadings and PEV_pq of Camacho et al.
   MatrixXd Q = polar(X.transpose() * U);
   double pq;
   VectorXd pq_comp;
-  pev_pq(X, beta, Q, totvar, pq, pq_comp);
+  pev::pq(X, beta, Q, totvar, pq, pq_comp);
   return Rcpp::List::create(Rcpp::Named("P") = beta, Rcpp::Named("Q") = Q,
-                            Rcpp::Named("pev") = pev,
+                            Rcpp::Named("pev") = adjusted,
                             Rcpp::Named("pev_pq") = pq,
                             Rcpp::Named("pev_pq_comp") = pq_comp,
                             Rcpp::Named("iterations") = k,
                             Rcpp::Named("totvar") = totvar);
 }
 
-// [[Rcpp::export(.spca_soft_cpp)]]
-Rcpp::List spca_soft_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
+// [[Rcpp::export(.spca_zou_soft_cpp)]]
+Rcpp::List spca_zou_soft_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
                          const Eigen::Map<Eigen::VectorXd> stop, double tol,
                          int max_iter) {
   const int m = X.cols();
@@ -113,7 +112,7 @@ Rcpp::List spca_soft_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
   }
   double pq;
   VectorXd pq_comp;
-  pev_pq(X, B, A, totvar, pq, pq_comp);
+  pev::pq(X, B, A, totvar, pq, pq_comp);
   return Rcpp::List::create(Rcpp::Named("P") = B, Rcpp::Named("Q") = A,
                             Rcpp::Named("pev_pq") = pq,
                             Rcpp::Named("pev_pq_comp") = pq_comp,

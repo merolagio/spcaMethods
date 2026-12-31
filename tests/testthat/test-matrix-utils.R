@@ -41,7 +41,7 @@ test_that("Gram roots clip only roundoff and reject indefinite matrices", {
     expect_equal(gramRootC(S)[2, 2], 0, tolerance = 0)
     bad = k * diag(c(4, -1e-8, 9))
     expect_error(spca_zou(gram = bad, para = 1), "not positive semidefinite")
-    expect_error(spca_soft(gram = bad, stop = 0.1), "not positive semidefinite")
+    expect_error(spca_zou_soft(gram = bad, stop = 0.1), "not positive semidefinite")
   }
   expect_equal(gramRootC(matrix(0, 3, 3)), matrix(0, 3, 3))
 })

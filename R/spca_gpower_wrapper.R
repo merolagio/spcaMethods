@@ -89,7 +89,6 @@
 #'
 #' @examples
 #' \dontrun{
-#' Rcpp::sourceCpp("gpower_byref2.cpp")   # not needed when built as a package
 #' set.seed(1)
 #' X = scale(matrix(rnorm(100 * 40), 100), scale = FALSE)
 #' fit = spca_gpower(X, rho = 0.2, n_comps = 3, penalty = "l1")
@@ -167,6 +166,7 @@ spca_gpower = function(X, rho, n_comps = 1L, penalty = c("l1", "l0"),
     weights = W, n_comps = n_comps, cardinality = colSums(W != 0),
     pev = compute_pev(W, X), thresholds = fit$thresholds,
     iterations = fit$iterations,
+    fitting_function = "spca_gpower",
     method_name = paste0("GPower_", penalty, if (block) "_block"),
     method_descrip = paste0("GPower (Journee et al. 2010), ", penalty,
                             " penalty, ",

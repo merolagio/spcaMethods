@@ -66,19 +66,6 @@ inline MatrixXd right_sv(const MapMat& X, int K) {
   return V;
 }
 
-// PEV of the model X ~ X P (Q'P)^+ Q' (Camacho et al. 2025, eq. 21), total
-// and per component, without forming the n x m reconstruction (Q'Q = I)
-inline void pev_pq(const MapMat& X, const MatrixXd& P, const MatrixXd& Q,
-                   double totvar, double& total, VectorXd& comp) {
-  MatrixXd QtP = Q.transpose() * P;
-  MatrixXd M = QtP.completeOrthogonalDecomposition().pseudoInverse();
-  MatrixXd T = (X * P) * M;            // X W with W = P (Q'P)^+
-  MatrixXd XQ = X * Q;
-  double cross = (T.cwiseProduct(XQ)).sum();
-  total = 1.0 - (totvar - 2.0 * cross + T.squaredNorm()) / totvar;
-  comp = T.colwise().squaredNorm().transpose() / totvar;
-}
-
 // ---------------------------------------------------------------- LARS-EN
 
 // called after each LARS-EN step with the current coefficients and the number

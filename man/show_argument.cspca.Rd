@@ -20,7 +20,8 @@ Takes precedence over \code{arg}.}
 Invisible \code{NULL}.
 }
 \description{
-Uses the saved method name to select the fitting function. Defaults come
+Looks up the saved fitting_function. If absent, uses method_name for older
+fits. Without either field the fitting function cannot be identified. Defaults come
 from its current signature. The fitted component count and TPower target
 cardinalities are shown when selected. The fit is never recomputed.
 }

@@ -121,7 +121,6 @@ equal 1; MATLAB tests \code{sum(mu - 1) == 0}, which ignores e.g.
 
 \examples{
 \dontrun{
-Rcpp::sourceCpp("gpower_byref2.cpp")   # not needed when built as a package
 set.seed(1)
 X = scale(matrix(rnorm(100 * 40), 100), scale = FALSE)
 fit = spca_gpower(X, rho = 0.2, n_comps = 3, penalty = "l1")

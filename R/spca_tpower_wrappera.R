@@ -116,6 +116,7 @@ spca_tpower = function(X, cardinality, n_comps = 1L, warm_start = TRUE,
       stage_iterations = fit$stage_iterations,
       stage_converged = fit$stage_converged,
       method_name = "TPower",
+    fitting_function = "spca_tpower",
       method_descrip = "TPower (Yuan and Zhang 2013), cardinality constraints and projection deflation"),
       class = c("cspca", "spca", "list"))
   }, error = function(e) {

@@ -30,6 +30,4 @@ inline void score(VectorXd& t, const View& X, const View& W, Index j) {
     if (W(k,j) != 0) t.noalias() += W(k,j) * X.col(k);
 }
 }
-Eigen::VectorXd pevQRC(const spcamethods::View& W, const spcamethods::View& X);
-Eigen::VectorXd pevCovC(const spcamethods::View& W, const spcamethods::View& S);
 #endif

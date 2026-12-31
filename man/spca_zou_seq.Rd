@@ -98,7 +98,6 @@ when the largest change of \eqn{\beta_k} (up to its sign) is below
 }
 \examples{
 \dontrun{
-Rcpp::sourceCpp("spca_zou_tune.cpp")   # not needed when built as a package
 set.seed(1)
 X = scale(matrix(rnorm(100 * 40), 100))
 fm = spca_zou_seq(X, n_comps = 2)                   # sPCA_M rule

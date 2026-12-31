@@ -24,6 +24,7 @@
 
 // [[Rcpp::depends(RcppEigen, RSpectra)]]
 #include "lars_en.h"
+#include "pev.h"
 #include <vector>
 #include <algorithm>
 #include <functional>
@@ -35,22 +36,12 @@ namespace {
 
 // ---------------------------------------------------------------- tuning
 
-// Zou's adjusted variance of the weights B (columns normalised): QR of XB
-double pev_zou(const MapMat& X, const MatrixXd& B, double totvar) {
-  MatrixXd U = X * B;
-  Eigen::HouseholderQR<MatrixXd> qr(U);
-  const MatrixXd& R = qr.matrixQR();
-  double s = 0.0;
-  for (int j = 0; j < B.cols(); ++j) s += R(j, j) * R(j, j);
-  return s / totvar;
-}
-
 // PEV_pq of Camacho et al. (2025) with Q = polar(X'X B), as in spca_zou_cpp
 double pev_camacho(const MapMat& X, const MatrixXd& B, double totvar) {
   MatrixXd Q = polar(X.transpose() * (X * B));
   double total;
   VectorXd comp;
-  pev_pq(X, B, Q, totvar, total, comp);
+  pev::pq(X, B, Q, totvar, total, comp);
   return total;
 }
 
@@ -89,7 +80,7 @@ ZouFit zou_fit(const MapMat& X, const std::vector<int>& cards, double lambda,
   }
   normalize_cols(f.B);
   f.iterations = k;
-  f.pev = camacho ? pev_camacho(X, f.B, totvar) : pev_zou(X, f.B, totvar);
+  f.pev = camacho ? pev_camacho(X, f.B, totvar) : pev::cpev_qr(X, f.B, totvar);
   return f;
 }
 
@@ -160,9 +151,7 @@ Rcpp::List spca_zou_tune_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
   const int cmax = (lam > 0) ? p : std::min(p, n - 1);
   const double totvar = X.squaredNorm();
   MatrixXd V = right_sv(X, K);                     // PCA start of elasticnet
-  VectorXd pev_pca(K);
-  for (int k = 0; k < K; ++k)
-    pev_pca(k) = (X * V.leftCols(k + 1)).squaredNorm() / totvar;
+  VectorXd pev_pca = pev::cumulative(pev::raw(pev::scores(X,V),totvar));
 
   std::vector<int> cards;
   Rcpp::IntegerVector candidate(K), n_fits(K);
@@ -184,7 +173,7 @@ Rcpp::List spca_zou_tune_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
       if (nb == 0.0) return false;
       Bk.col(k) = beta / nb;
       const double pv = camacho ? pev_camacho(X, Bk, totvar)
-                                : pev_zou(X, Bk, totvar);
+                                : pev::cpev_qr(X, Bk, totvar);
       if (pv >= target) { c0 = na; return true; }
       return false;
     };
@@ -233,11 +222,11 @@ Rcpp::List spca_zou_tune_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
   MatrixXd Q = polar(X.transpose() * U);
   double pq;
   VectorXd pq_comp;
-  pev_pq(X, best.B, Q, totvar, pq, pq_comp);
+  pev::pq(X, best.B, Q, totvar, pq, pq_comp);
   return Rcpp::List::create(Rcpp::Named("P") = best.B,
                             Rcpp::Named("Q") = Q,
                             Rcpp::Named("cardinality") = cards,
-                            Rcpp::Named("pev") = pev_zou(X, best.B, totvar),
+                            Rcpp::Named("pev") = pev::cpev_qr(X, best.B, totvar),
                             Rcpp::Named("pev_pq") = pq,
                             Rcpp::Named("pev_pca") = pev_pca,
                             Rcpp::Named("lambda") = lam,
@@ -262,9 +251,7 @@ Rcpp::List spca_zou_seq_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
   const int cmax = (lam > 0) ? p : std::min(p, n - 1);
   const double totvar = X.squaredNorm();
   MatrixXd V = right_sv(X, K);                     // A starts at PCA loadings
-  VectorXd pev_pca(K);
-  for (int k = 0; k < K; ++k)
-    pev_pca(k) = (X * V.leftCols(k + 1)).squaredNorm() / totvar;
+  VectorXd pev_pca = pev::cumulative(pev::raw(pev::scores(X,V),totvar));
 
   MatrixXd B(p, K), A(p, K);
   Rcpp::IntegerVector cards(K), candidate(K), n_fits(K), iterations(K);
@@ -281,7 +268,7 @@ Rcpp::List spca_zou_seq_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
       alpha0 = out.alpha;                          // warm start
       ++fits;
       Bk.col(k) = out.beta;
-      return pev_zou(X, Bk, totvar);
+      return pev::cpev_qr(X, Bk, totvar);
     };
     SeqFit best;
     if (!rule) {
@@ -297,7 +284,7 @@ Rcpp::List spca_zou_seq_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
           const double nb = beta.norm();
           if (nb == 0.0) return false;
           Bk.col(k) = beta / nb;
-          if (pev_zou(X, Bk, totvar) >= target) { c0 = na; return true; }
+          if (pev::cpev_qr(X, Bk, totvar) >= target) { c0 = na; return true; }
           return false;
         };
         solvebeta(X, X * alpha0, lam, cmax, true, max_steps, fn);
@@ -332,14 +319,14 @@ Rcpp::List spca_zou_seq_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
     A.col(k) = best.alpha;
     iterations[k] = best.iterations;
     n_fits[k] = fits;
-    pev(k) = pev_zou(X, B.leftCols(k + 1), totvar);
+    pev(k) = pev::cpev_qr(X, B.leftCols(k + 1), totvar);
   }
 
   // loadings Q and PEV_pq of the final model, as in spca_zou_tune_cpp
   MatrixXd Q = polar(X.transpose() * (X * B));
   double pq;
   VectorXd pq_comp;
-  pev_pq(X, B, Q, totvar, pq, pq_comp);
+  pev::pq(X, B, Q, totvar, pq, pq_comp);
   return Rcpp::List::create(Rcpp::Named("P") = B,
                             Rcpp::Named("A") = A,
                             Rcpp::Named("Q") = Q,

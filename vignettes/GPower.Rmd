@@ -1,5 +1,9 @@
 ---
 title: "GPower for Sparse Principal Component Analysis: Three Extraction Strategies"
+vignette: >
+  %\VignetteIndexEntry{GPower for Sparse Principal Component Analysis}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
 output:
   html_document:
     theme: readable
@@ -15,16 +19,10 @@ How much does the choice of starting vectors matter? We fit two sparse component
 
 ## Prepare the data
 
-Run this document from the CODEX folder. The setup loads the updated wrapper and C++ code if the installed package predates the new arguments.
+Use the same column-centred matrix for fitting and computing PEV.
 
 ```{r}
 library(spcaMethods)
-if (!"initialization" %in% names(formals(spca_gpower))) {
-  Rcpp::sourceCpp("gpower_byref2.cpp")
-  compute_pev = getFromNamespace("compute_pev", "spcaMethods")
-  source("spca_gpower_wrapper2.R", local = TRUE)
-}
-
 data(msc)
 X = scale(msc, center = FALSE, scale = apply(msc, 2, sd))
 colnames(X) = paste0("V", seq_len(ncol(X)))
@@ -52,7 +50,7 @@ block = spca_gpower(X, rho = 0.1, n_comps = 2, block = TRUE,
 **PCA initialization.** Following [Guerra-Urzola et al. (2021)](#reference), we extract components sequentially, starting each from the corresponding dense PC direction of the original standardized data.
 
 ```{r}
-guerra = spca_gpower(X, rho = 0.1, n_comps = 2, initialization = "pca")
+pca_start = spca_gpower(X, rho = 0.1, n_comps = 2, initialization = "pca")
 ```
 
 ## Compare the fits
@@ -60,7 +58,7 @@ guerra = spca_gpower(X, rho = 0.1, n_comps = 2, initialization = "pca")
 `new_spca()` computes the summaries needed by `compare_spca()` from the fitted weights and the same standardized data. It does not refit GPower.
 
 ```{r}
-fits = list(Single = single, Block = block, Guerra = guerra)
+fits = list(Single = single, Block = block, PCA_start = pca_start)
 models = lapply(names(fits), function(nm)
   spca::new_spca(A = fits[[nm]]$weights, X = X, method_name = nm))
 
@@ -79,6 +77,22 @@ knitr::kable(tab, digits = c(0, 4, 4, 4),
 The two sequential starts give almost identical results here. Both select 88 and 71 variables and explain 33.41% of total variance together. Block extraction selects 76 and 83 variables and explains 33.31%. All three fits retain more than 99% of the variance explained by the first two PCs, although the block components align less closely with their corresponding PCs.
 
 These counts show that the fits are only mildly sparse. The example compares extraction choices at a common penalty setting, without seeking an optimal sparsity level. With standardized columns, rounding can affect which column starts the default fit.
+
+## Compare definitions of explained variance
+
+For the sequential fit, compare cumulative proportions after each component.
+
+```{r}
+W = single$weights
+sapply(c("vanilla", "qr", "weights"), function(type)
+  compute_pev(W, X, type = type, cumulative = TRUE))
+```
+
+With unit weights the three measures agree for the first component.
+For later components, vanilla PEV adds component variances, QR adjusts
+the scores for preceding scores, and weight projection adjusts the
+weights for preceding weights. The CVEXP in the table above uses
+least-squares reconstruction from the scores.
 
 ## Reference
 

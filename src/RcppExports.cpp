@@ -11,41 +11,6 @@ Rcpp::Rostream<true>&  Rcpp::Rcout = Rcpp::Rcpp_cout_get();
 Rcpp::Rostream<false>& Rcpp::Rcerr = Rcpp::Rcpp_cerr_get();
 #endif
 
-// gpower_single
-Rcpp::List gpower_single(const Eigen::Map<Eigen::MatrixXd> A, const Eigen::Map<Eigen::VectorXd> rho, int m, bool l1, int iter_max, double eps, Rcpp::Nullable<Rcpp::NumericMatrix> initial_vectors);
-RcppExport SEXP _spcaMethods_gpower_single(SEXP ASEXP, SEXP rhoSEXP, SEXP mSEXP, SEXP l1SEXP, SEXP iter_maxSEXP, SEXP epsSEXP, SEXP initial_vectorsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type A(ASEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type rho(rhoSEXP);
-    Rcpp::traits::input_parameter< int >::type m(mSEXP);
-    Rcpp::traits::input_parameter< bool >::type l1(l1SEXP);
-    Rcpp::traits::input_parameter< int >::type iter_max(iter_maxSEXP);
-    Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
-    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type initial_vectors(initial_vectorsSEXP);
-    rcpp_result_gen = Rcpp::wrap(gpower_single(A, rho, m, l1, iter_max, eps, initial_vectors));
-    return rcpp_result_gen;
-END_RCPP
-}
-// gpower_block
-Rcpp::List gpower_block(const Eigen::Map<Eigen::MatrixXd> A, const Eigen::Map<Eigen::VectorXd> rho, const Eigen::Map<Eigen::VectorXd> mu, const Eigen::Map<Eigen::MatrixXd> G, bool l1, bool matlab_scale, int iter_max, double eps);
-RcppExport SEXP _spcaMethods_gpower_block(SEXP ASEXP, SEXP rhoSEXP, SEXP muSEXP, SEXP GSEXP, SEXP l1SEXP, SEXP matlab_scaleSEXP, SEXP iter_maxSEXP, SEXP epsSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type A(ASEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type rho(rhoSEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type mu(muSEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type G(GSEXP);
-    Rcpp::traits::input_parameter< bool >::type l1(l1SEXP);
-    Rcpp::traits::input_parameter< bool >::type matlab_scale(matlab_scaleSEXP);
-    Rcpp::traits::input_parameter< int >::type iter_max(iter_maxSEXP);
-    Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
-    rcpp_result_gen = Rcpp::wrap(gpower_block(A, rho, mu, G, l1, matlab_scale, iter_max, eps));
-    return rcpp_result_gen;
-END_RCPP
-}
 // gramRootC
 Rcpp::NumericMatrix gramRootC(const Eigen::Map<Eigen::MatrixXd>& S);
 RcppExport SEXP _spcaMethods_gramRootC(SEXP SSEXP) {
@@ -65,30 +30,6 @@ BEGIN_RCPP
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type S(SSEXP);
     rcpp_result_gen = Rcpp::wrap(symValuesC(S));
-    return rcpp_result_gen;
-END_RCPP
-}
-// pevQRC
-Eigen::VectorXd pevQRC(const Eigen::Map<Eigen::MatrixXd>& W, const Eigen::Map<Eigen::MatrixXd>& X);
-RcppExport SEXP _spcaMethods_pevQRC(SEXP WSEXP, SEXP XSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type W(WSEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
-    rcpp_result_gen = Rcpp::wrap(pevQRC(W, X));
-    return rcpp_result_gen;
-END_RCPP
-}
-// pevCovC
-Eigen::VectorXd pevCovC(const Eigen::Map<Eigen::MatrixXd>& W, const Eigen::Map<Eigen::MatrixXd>& S);
-RcppExport SEXP _spcaMethods_pevCovC(SEXP WSEXP, SEXP SSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type W(WSEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type S(SSEXP);
-    rcpp_result_gen = Rcpp::wrap(pevCovC(W, S));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -177,18 +118,6 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type W(WSEXP);
     rcpp_result_gen = Rcpp::wrap(make_scoresC(X, W));
-    return rcpp_result_gen;
-END_RCPP
-}
-// pevRawC
-Eigen::VectorXd pevRawC(const Eigen::Map<Eigen::MatrixXd>& W, const Eigen::Map<Eigen::MatrixXd>& X);
-RcppExport SEXP _spcaMethods_pevRawC(SEXP WSEXP, SEXP XSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type W(WSEXP);
-    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
-    rcpp_result_gen = Rcpp::wrap(pevRawC(W, X));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -295,6 +224,57 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// pevQRC
+Eigen::VectorXd pevQRC(const Eigen::Map<Eigen::MatrixXd>& W, const Eigen::Map<Eigen::MatrixXd>& X);
+RcppExport SEXP _spcaMethods_pevQRC(SEXP WSEXP, SEXP XSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type W(WSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    rcpp_result_gen = Rcpp::wrap(pevQRC(W, X));
+    return rcpp_result_gen;
+END_RCPP
+}
+// pevCovC
+Eigen::VectorXd pevCovC(const Eigen::Map<Eigen::MatrixXd>& W, const Eigen::Map<Eigen::MatrixXd>& S);
+RcppExport SEXP _spcaMethods_pevCovC(SEXP WSEXP, SEXP SSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type W(WSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type S(SSEXP);
+    rcpp_result_gen = Rcpp::wrap(pevCovC(W, S));
+    return rcpp_result_gen;
+END_RCPP
+}
+// pevMetricC
+Eigen::VectorXd pevMetricC(const Eigen::Map<Eigen::MatrixXd>& W, const Eigen::Map<Eigen::MatrixXd>& A, bool cov, int type, bool cumulative);
+RcppExport SEXP _spcaMethods_pevMetricC(SEXP WSEXP, SEXP ASEXP, SEXP covSEXP, SEXP typeSEXP, SEXP cumulativeSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type W(WSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type A(ASEXP);
+    Rcpp::traits::input_parameter< bool >::type cov(covSEXP);
+    Rcpp::traits::input_parameter< int >::type type(typeSEXP);
+    Rcpp::traits::input_parameter< bool >::type cumulative(cumulativeSEXP);
+    rcpp_result_gen = Rcpp::wrap(pevMetricC(W, A, cov, type, cumulative));
+    return rcpp_result_gen;
+END_RCPP
+}
+// pevRawC
+Eigen::VectorXd pevRawC(const Eigen::Map<Eigen::MatrixXd>& W, const Eigen::Map<Eigen::MatrixXd>& X);
+RcppExport SEXP _spcaMethods_pevRawC(SEXP WSEXP, SEXP XSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type W(WSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd>& >::type X(XSEXP);
+    rcpp_result_gen = Rcpp::wrap(pevRawC(W, X));
+    return rcpp_result_gen;
+END_RCPP
+}
 // dataRankC
 int dataRankC(const Rcpp::NumericMatrix& X, double tol);
 RcppExport SEXP _spcaMethods_dataRankC(SEXP XSEXP, SEXP tolSEXP) {
@@ -353,6 +333,41 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// gpower_single
+Rcpp::List gpower_single(const Eigen::Map<Eigen::MatrixXd> A, const Eigen::Map<Eigen::VectorXd> rho, int m, bool l1, int iter_max, double eps, Rcpp::Nullable<Rcpp::NumericMatrix> initial_vectors);
+RcppExport SEXP _spcaMethods_gpower_single(SEXP ASEXP, SEXP rhoSEXP, SEXP mSEXP, SEXP l1SEXP, SEXP iter_maxSEXP, SEXP epsSEXP, SEXP initial_vectorsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type A(ASEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type rho(rhoSEXP);
+    Rcpp::traits::input_parameter< int >::type m(mSEXP);
+    Rcpp::traits::input_parameter< bool >::type l1(l1SEXP);
+    Rcpp::traits::input_parameter< int >::type iter_max(iter_maxSEXP);
+    Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type initial_vectors(initial_vectorsSEXP);
+    rcpp_result_gen = Rcpp::wrap(gpower_single(A, rho, m, l1, iter_max, eps, initial_vectors));
+    return rcpp_result_gen;
+END_RCPP
+}
+// gpower_block
+Rcpp::List gpower_block(const Eigen::Map<Eigen::MatrixXd> A, const Eigen::Map<Eigen::VectorXd> rho, const Eigen::Map<Eigen::VectorXd> mu, const Eigen::Map<Eigen::MatrixXd> G, bool l1, bool matlab_scale, int iter_max, double eps);
+RcppExport SEXP _spcaMethods_gpower_block(SEXP ASEXP, SEXP rhoSEXP, SEXP muSEXP, SEXP GSEXP, SEXP l1SEXP, SEXP matlab_scaleSEXP, SEXP iter_maxSEXP, SEXP epsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type A(ASEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type rho(rhoSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type mu(muSEXP);
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type G(GSEXP);
+    Rcpp::traits::input_parameter< bool >::type l1(l1SEXP);
+    Rcpp::traits::input_parameter< bool >::type matlab_scale(matlab_scaleSEXP);
+    Rcpp::traits::input_parameter< int >::type iter_max(iter_maxSEXP);
+    Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
+    rcpp_result_gen = Rcpp::wrap(gpower_block(A, rho, mu, G, l1, matlab_scale, iter_max, eps));
+    return rcpp_result_gen;
+END_RCPP
+}
 // spca_naive_cpp
 Rcpp::NumericMatrix spca_naive_cpp(const Rcpp::NumericMatrix& V, int k, const Rcpp::IntegerVector& sizes, const Rcpp::List& groups);
 RcppExport SEXP _spcaMethods_spca_naive_cpp(SEXP VSEXP, SEXP kSEXP, SEXP sizesSEXP, SEXP groupsSEXP) {
@@ -368,8 +383,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // spca_rsvd_cpp
-Rcpp::List spca_rsvd_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXi> n_zeros, const Eigen::Map<Eigen::VectorXi> grid, double drop, int iter_max, double eps, bool gu_deflation);
-RcppExport SEXP _spcaMethods_spca_rsvd_cpp(SEXP XSEXP, SEXP n_zerosSEXP, SEXP gridSEXP, SEXP dropSEXP, SEXP iter_maxSEXP, SEXP epsSEXP, SEXP gu_deflationSEXP) {
+Rcpp::List spca_rsvd_cpp(const Eigen::Map<Eigen::MatrixXd> X, const Eigen::Map<Eigen::VectorXi> n_zeros, const Eigen::Map<Eigen::VectorXi> grid, double drop, int iter_max, double eps);
+RcppExport SEXP _spcaMethods_spca_rsvd_cpp(SEXP XSEXP, SEXP n_zerosSEXP, SEXP gridSEXP, SEXP dropSEXP, SEXP iter_maxSEXP, SEXP epsSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -379,8 +394,24 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< double >::type drop(dropSEXP);
     Rcpp::traits::input_parameter< int >::type iter_max(iter_maxSEXP);
     Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
-    Rcpp::traits::input_parameter< bool >::type gu_deflation(gu_deflationSEXP);
-    rcpp_result_gen = Rcpp::wrap(spca_rsvd_cpp(X, n_zeros, grid, drop, iter_max, eps, gu_deflation));
+    rcpp_result_gen = Rcpp::wrap(spca_rsvd_cpp(X, n_zeros, grid, drop, iter_max, eps));
+    return rcpp_result_gen;
+END_RCPP
+}
+// spca_pma_cpp
+Rcpp::List spca_pma_cpp(const Eigen::Map<Eigen::MatrixXd> X, double bound, int m, bool orth, int iter_max, double eps, Rcpp::Nullable<Rcpp::NumericMatrix> init);
+RcppExport SEXP _spcaMethods_spca_pma_cpp(SEXP XSEXP, SEXP boundSEXP, SEXP mSEXP, SEXP orthSEXP, SEXP iter_maxSEXP, SEXP epsSEXP, SEXP initSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< const Eigen::Map<Eigen::MatrixXd> >::type X(XSEXP);
+    Rcpp::traits::input_parameter< double >::type bound(boundSEXP);
+    Rcpp::traits::input_parameter< int >::type m(mSEXP);
+    Rcpp::traits::input_parameter< bool >::type orth(orthSEXP);
+    Rcpp::traits::input_parameter< int >::type iter_max(iter_maxSEXP);
+    Rcpp::traits::input_parameter< double >::type eps(epsSEXP);
+    Rcpp::traits::input_parameter< Rcpp::Nullable<Rcpp::NumericMatrix> >::type init(initSEXP);
+    rcpp_result_gen = Rcpp::wrap(spca_pma_cpp(X, bound, m, orth, iter_max, eps, init));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -434,9 +465,9 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// spca_soft_cpp
-Rcpp::List spca_soft_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K, const Eigen::Map<Eigen::VectorXd> stop, double tol, int max_iter);
-RcppExport SEXP _spcaMethods_spca_soft_cpp(SEXP XSEXP, SEXP KSEXP, SEXP stopSEXP, SEXP tolSEXP, SEXP max_iterSEXP) {
+// spca_zou_soft_cpp
+Rcpp::List spca_zou_soft_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K, const Eigen::Map<Eigen::VectorXd> stop, double tol, int max_iter);
+RcppExport SEXP _spcaMethods_spca_zou_soft_cpp(SEXP XSEXP, SEXP KSEXP, SEXP stopSEXP, SEXP tolSEXP, SEXP max_iterSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -445,7 +476,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< const Eigen::Map<Eigen::VectorXd> >::type stop(stopSEXP);
     Rcpp::traits::input_parameter< double >::type tol(tolSEXP);
     Rcpp::traits::input_parameter< int >::type max_iter(max_iterSEXP);
-    rcpp_result_gen = Rcpp::wrap(spca_soft_cpp(X, K, stop, tol, max_iter));
+    rcpp_result_gen = Rcpp::wrap(spca_zou_soft_cpp(X, K, stop, tol, max_iter));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -526,12 +557,8 @@ END_RCPP
 }
 
 static const R_CallMethodDef CallEntries[] = {
-    {"_spcaMethods_gpower_single", (DL_FUNC) &_spcaMethods_gpower_single, 7},
-    {"_spcaMethods_gpower_block", (DL_FUNC) &_spcaMethods_gpower_block, 8},
     {"_spcaMethods_gramRootC", (DL_FUNC) &_spcaMethods_gramRootC, 1},
     {"_spcaMethods_symValuesC", (DL_FUNC) &_spcaMethods_symValuesC, 1},
-    {"_spcaMethods_pevQRC", (DL_FUNC) &_spcaMethods_pevQRC, 2},
-    {"_spcaMethods_pevCovC", (DL_FUNC) &_spcaMethods_pevCovC, 2},
     {"_spcaMethods_traceC", (DL_FUNC) &_spcaMethods_traceC, 1},
     {"_spcaMethods_colVarsC", (DL_FUNC) &_spcaMethods_colVarsC, 2},
     {"_spcaMethods_scaleC", (DL_FUNC) &_spcaMethods_scaleC, 4},
@@ -539,7 +566,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_spcaMethods_crossCovC", (DL_FUNC) &_spcaMethods_crossCovC, 2},
     {"_spcaMethods_matMultC", (DL_FUNC) &_spcaMethods_matMultC, 4},
     {"_spcaMethods_make_scoresC", (DL_FUNC) &_spcaMethods_make_scoresC, 2},
-    {"_spcaMethods_pevRawC", (DL_FUNC) &_spcaMethods_pevRawC, 2},
     {"_spcaMethods_rescaleC", (DL_FUNC) &_spcaMethods_rescaleC, 5},
     {"_spcaMethods_groupCovC", (DL_FUNC) &_spcaMethods_groupCovC, 5},
     {"_spcaMethods_normSqC", (DL_FUNC) &_spcaMethods_normSqC, 1},
@@ -548,16 +574,23 @@ static const R_CallMethodDef CallEntries[] = {
     {"_spcaMethods_colNormC", (DL_FUNC) &_spcaMethods_colNormC, 2},
     {"_spcaMethods_innerC", (DL_FUNC) &_spcaMethods_innerC, 2},
     {"_spcaMethods_centeredSumC", (DL_FUNC) &_spcaMethods_centeredSumC, 3},
+    {"_spcaMethods_pevQRC", (DL_FUNC) &_spcaMethods_pevQRC, 2},
+    {"_spcaMethods_pevCovC", (DL_FUNC) &_spcaMethods_pevCovC, 2},
+    {"_spcaMethods_pevMetricC", (DL_FUNC) &_spcaMethods_pevMetricC, 5},
+    {"_spcaMethods_pevRawC", (DL_FUNC) &_spcaMethods_pevRawC, 2},
     {"_spcaMethods_dataRankC", (DL_FUNC) &_spcaMethods_dataRankC, 2},
     {"_spcaMethods_recoveryC", (DL_FUNC) &_spcaMethods_recoveryC, 6},
     {"_spcaMethods_sampleFactorC", (DL_FUNC) &_spcaMethods_sampleFactorC, 2},
     {"_spcaMethods_compactRecoveryC", (DL_FUNC) &_spcaMethods_compactRecoveryC, 8},
+    {"_spcaMethods_gpower_single", (DL_FUNC) &_spcaMethods_gpower_single, 7},
+    {"_spcaMethods_gpower_block", (DL_FUNC) &_spcaMethods_gpower_block, 8},
     {"_spcaMethods_spca_naive_cpp", (DL_FUNC) &_spcaMethods_spca_naive_cpp, 4},
-    {"_spcaMethods_spca_rsvd_cpp", (DL_FUNC) &_spcaMethods_spca_rsvd_cpp, 7},
+    {"_spcaMethods_spca_rsvd_cpp", (DL_FUNC) &_spcaMethods_spca_rsvd_cpp, 6},
+    {"_spcaMethods_spca_pma_cpp", (DL_FUNC) &_spcaMethods_spca_pma_cpp, 7},
     {"_spcaMethods_spca_tpower_cpp", (DL_FUNC) &_spcaMethods_spca_tpower_cpp, 6},
     {"_spcaMethods_spca_tpower_fat_cpp", (DL_FUNC) &_spcaMethods_spca_tpower_fat_cpp, 6},
     {"_spcaMethods_spca_zou_cpp", (DL_FUNC) &_spcaMethods_spca_zou_cpp, 8},
-    {"_spcaMethods_spca_soft_cpp", (DL_FUNC) &_spcaMethods_spca_soft_cpp, 5},
+    {"_spcaMethods_spca_zou_soft_cpp", (DL_FUNC) &_spcaMethods_spca_zou_soft_cpp, 5},
     {"_spcaMethods_spca_zou_tune_cpp", (DL_FUNC) &_spcaMethods_spca_zou_tune_cpp, 8},
     {"_spcaMethods_spca_zou_seq_cpp", (DL_FUNC) &_spcaMethods_spca_zou_seq_cpp, 8},
     {"_spcaMethods_vifXC", (DL_FUNC) &_spcaMethods_vifXC, 3},

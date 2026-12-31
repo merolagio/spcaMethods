@@ -22,9 +22,8 @@
 n = 500
 r = 4
 niter = 100
-rsvd_deflation = "original"
 gu_out = file.path("Ignore/RUN_Simulations/GU_results",
-                   paste0("GU_", rsvd_deflation, "_n", n, "_", niter, "iter")
+                   paste0("GU_original_n", n, "_", niter, "iter")
 )
 i = 0
 while (dir.exists(if (i == 0) gu_out else paste0(gu_out, "_", i)))
@@ -136,21 +135,21 @@ st = Sys.time()
 sim_u_r4_p10_v80 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_u_r4_p10_v80, file.path(gu_out,
   "sim_u_r4_p10_v80.rds"))
 
 sim_u_r4_p10_v80_ps80 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_u_r4_p10_v80_ps80, file.path(gu_out,
   "sim_u_r4_p10_v80_ps80.rds"))
 
 sim_u_r4_p10_v80_ps50 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_u_r4_p10_v80_ps50, file.path(gu_out,
   "sim_u_r4_p10_v80_ps50.rds"))
 en = Sys.time()
@@ -160,21 +159,21 @@ en - st
 sim_u_r4_p10_v95 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_u_r4_p10_v95, file.path(gu_out,
   "sim_u_r4_p10_v95.rds"))
 
 sim_u_r4_p10_v95_ps80 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_u_r4_p10_v95_ps80, file.path(gu_out,
   "sim_u_r4_p10_v95_ps80.rds"))
 
 sim_u_r4_p10_v95_ps50 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_u_r4_p10_v95_ps50, file.path(gu_out,
   "sim_u_r4_p10_v95_ps50.rds"))
 
@@ -201,21 +200,21 @@ save_tables(tables_u_p10, "sim_u_r4_p10")
 sim_u_r4_p100_v80 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_u_r4_p100_v80, file.path(gu_out,
   "sim_u_r4_p100_v80.rds"))
 
 sim_u_r4_p100_v80_ps80 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_u_r4_p100_v80_ps80, file.path(gu_out,
   "sim_u_r4_p100_v80_ps80.rds"))
 
 sim_u_r4_p100_v80_ps50 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_u_r4_p100_v80_ps50, file.path(gu_out,
   "sim_u_r4_p100_v80_ps50.rds"))
 
@@ -224,21 +223,21 @@ saveRDS(sim_u_r4_p100_v80_ps50, file.path(gu_out,
 sim_u_r4_p100_v95 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_u_r4_p100_v95, file.path(gu_out,
   "sim_u_r4_p100_v95.rds"))
 
 sim_u_r4_p100_v95_ps80 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_u_r4_p100_v95_ps80, file.path(gu_out,
   "sim_u_r4_p100_v95_ps80.rds"))
 
 sim_u_r4_p100_v95_ps50 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_u_r4_p100_v95_ps50, file.path(gu_out,
   "sim_u_r4_p100_v95_ps50.rds"))
 
@@ -265,21 +264,21 @@ save_tables(tables_u_p100, "sim_u_r4_p100")
 sim_u_r4_p1000_v80 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_u_r4_p1000_v80, file.path(gu_out,
   "sim_u_r4_p1000_v80.rds"))
 
 sim_u_r4_p1000_v80_ps80 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_u_r4_p1000_v80_ps80, file.path(gu_out,
   "sim_u_r4_p1000_v80_ps80.rds"))
 
 sim_u_r4_p1000_v80_ps50 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_u_r4_p1000_v80_ps50, file.path(gu_out,
   "sim_u_r4_p1000_v80_ps50.rds"))
 
@@ -288,21 +287,21 @@ saveRDS(sim_u_r4_p1000_v80_ps50, file.path(gu_out,
 sim_u_r4_p1000_v95 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_u_r4_p1000_v95, file.path(gu_out,
   "sim_u_r4_p1000_v95.rds"))
 
 sim_u_r4_p1000_v95_ps80 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_u_r4_p1000_v95_ps80, file.path(gu_out,
   "sim_u_r4_p1000_v95_ps80.rds"))
 
 sim_u_r4_p1000_v95_ps50 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 1,
   model = "unstructured", orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_u_r4_p1000_v95_ps50, file.path(gu_out,
   "sim_u_r4_p1000_v95_ps50.rds"))
 
@@ -336,7 +335,7 @@ sim_b_r4_p10_v80_b0 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v80_b0, file.path(gu_out,
   "sim_b_r4_p10_v80_b0.rds"))
 en = Sys.time()
@@ -346,7 +345,7 @@ sim_b_r4_p10_v80_b0_ps80 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v80_b0_ps80, file.path(gu_out,
   "sim_b_r4_p10_v80_b0_ps80.rds"))
 
@@ -354,7 +353,7 @@ sim_b_r4_p10_v80_b0_ps50 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v80_b0_ps50, file.path(gu_out,
                                             "sim_b_r4_p10_v80_b0_ps50.rds"))
 
@@ -364,7 +363,7 @@ sim_b_r4_p10_v80_b25 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v80_b25, file.path(gu_out,
                                         "sim_b_r4_p10_v80_b25.rds"))
 
@@ -372,7 +371,7 @@ sim_b_r4_p10_v80_b25_ps80 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v80_b25_ps80, file.path(gu_out,
                                              "sim_b_r4_p10_v80_b25_ps80.rds"))
 
@@ -380,7 +379,7 @@ sim_b_r4_p10_v80_b25_ps50 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v80_b25_ps50, file.path(gu_out,
                                              "sim_b_r4_p10_v80_b25_ps50.rds"))
 
@@ -390,7 +389,7 @@ sim_b_r4_p10_v80_b50 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v80_b50, file.path(gu_out,
                                         "sim_b_r4_p10_v80_b50.rds"))
 
@@ -398,7 +397,7 @@ sim_b_r4_p10_v80_b50_ps80 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v80_b50_ps80, file.path(gu_out,
                                              "sim_b_r4_p10_v80_b50_ps80.rds"))
 
@@ -406,7 +405,7 @@ sim_b_r4_p10_v80_b50_ps50 = run_simulation(
   n, r, p = 10, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v80_b50_ps50, file.path(gu_out,
                                              "sim_b_r4_p10_v80_b50_ps50.rds"))
 
@@ -416,7 +415,7 @@ sim_b_r4_p10_v95_b0 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v95_b0, file.path(gu_out,
                                        "sim_b_r4_p10_v95_b0.rds"))
 
@@ -424,7 +423,7 @@ sim_b_r4_p10_v95_b0_ps80 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v95_b0_ps80, file.path(gu_out,
                                             "sim_b_r4_p10_v95_b0_ps80.rds"))
 
@@ -432,7 +431,7 @@ sim_b_r4_p10_v95_b0_ps50 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v95_b0_ps50, file.path(gu_out,
                                             "sim_b_r4_p10_v95_b0_ps50.rds"))
 
@@ -442,7 +441,7 @@ sim_b_r4_p10_v95_b25 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v95_b25, file.path(gu_out,
                                         "sim_b_r4_p10_v95_b25.rds"))
 
@@ -450,7 +449,7 @@ sim_b_r4_p10_v95_b25_ps80 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v95_b25_ps80, file.path(gu_out,
                                              "sim_b_r4_p10_v95_b25_ps80.rds"))
 
@@ -458,7 +457,7 @@ sim_b_r4_p10_v95_b25_ps50 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v95_b25_ps50, file.path(gu_out,
                                              "sim_b_r4_p10_v95_b25_ps50.rds"))
 
@@ -468,7 +467,7 @@ sim_b_r4_p10_v95_b50 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v95_b50, file.path(gu_out,
                                         "sim_b_r4_p10_v95_b50.rds"))
 
@@ -476,7 +475,7 @@ sim_b_r4_p10_v95_b50_ps80 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v95_b50_ps80, file.path(gu_out,
                                              "sim_b_r4_p10_v95_b50_ps80.rds"))
 
@@ -484,7 +483,7 @@ sim_b_r4_p10_v95_b50_ps50 = run_simulation(
   n, r, p = 10, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p10_v95_b50_ps50, file.path(gu_out,
                                              "sim_b_r4_p10_v95_b50_ps50.rds"))
 
@@ -525,7 +524,7 @@ sim_b_r4_p100_v80_b0 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v80_b0, file.path(gu_out,
   "sim_b_r4_p100_v80_b0.rds"))
 en = Sys.time()
@@ -536,7 +535,7 @@ sim_b_r4_p100_v80_b0_ps80 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v80_b0_ps80, file.path(gu_out,
   "sim_b_r4_p100_v80_b0_ps80.rds"))
 
@@ -544,7 +543,7 @@ sim_b_r4_p100_v80_b0_ps50 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v80_b0_ps50, file.path(gu_out,
   "sim_b_r4_p100_v80_b0_ps50.rds"))
 
@@ -554,7 +553,7 @@ sim_b_r4_p100_v80_b25 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v80_b25, file.path(gu_out,
   "sim_b_r4_p100_v80_b25.rds"))
 
@@ -562,7 +561,7 @@ sim_b_r4_p100_v80_b25_ps80 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v80_b25_ps80, file.path(gu_out,
   "sim_b_r4_p100_v80_b25_ps80.rds"))
 
@@ -570,7 +569,7 @@ sim_b_r4_p100_v80_b25_ps50 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v80_b25_ps50, file.path(gu_out,
   "sim_b_r4_p100_v80_b25_ps50.rds"))
 
@@ -580,7 +579,7 @@ sim_b_r4_p100_v80_b50 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v80_b50, file.path(gu_out,
   "sim_b_r4_p100_v80_b50.rds"))
 
@@ -588,7 +587,7 @@ sim_b_r4_p100_v80_b50_ps80 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v80_b50_ps80, file.path(gu_out,
   "sim_b_r4_p100_v80_b50_ps80.rds"))
 
@@ -596,7 +595,7 @@ sim_b_r4_p100_v80_b50_ps50 = run_simulation(
   n, r, p = 100, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v80_b50_ps50, file.path(gu_out,
   "sim_b_r4_p100_v80_b50_ps50.rds"))
 
@@ -606,7 +605,7 @@ sim_b_r4_p100_v95_b0 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v95_b0, file.path(gu_out,
   "sim_b_r4_p100_v95_b0.rds"))
 
@@ -614,7 +613,7 @@ sim_b_r4_p100_v95_b0_ps80 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v95_b0_ps80, file.path(gu_out,
   "sim_b_r4_p100_v95_b0_ps80.rds"))
 
@@ -622,7 +621,7 @@ sim_b_r4_p100_v95_b0_ps50 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v95_b0_ps50, file.path(gu_out,
   "sim_b_r4_p100_v95_b0_ps50.rds"))
 
@@ -632,7 +631,7 @@ sim_b_r4_p100_v95_b25 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v95_b25, file.path(gu_out,
   "sim_b_r4_p100_v95_b25.rds"))
 
@@ -640,7 +639,7 @@ sim_b_r4_p100_v95_b25_ps80 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v95_b25_ps80, file.path(gu_out,
   "sim_b_r4_p100_v95_b25_ps80.rds"))
 
@@ -648,7 +647,7 @@ sim_b_r4_p100_v95_b25_ps50 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v95_b25_ps50, file.path(gu_out,
   "sim_b_r4_p100_v95_b25_ps50.rds"))
 
@@ -658,7 +657,7 @@ sim_b_r4_p100_v95_b50 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v95_b50, file.path(gu_out,
   "sim_b_r4_p100_v95_b50.rds"))
 
@@ -666,7 +665,7 @@ sim_b_r4_p100_v95_b50_ps80 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v95_b50_ps80, file.path(gu_out,
   "sim_b_r4_p100_v95_b50_ps80.rds"))
 
@@ -674,7 +673,7 @@ sim_b_r4_p100_v95_b50_ps50 = run_simulation(
   n, r, p = 100, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p100_v95_b50_ps50, file.path(gu_out,
   "sim_b_r4_p100_v95_b50_ps50.rds"))
 
@@ -715,7 +714,7 @@ sim_b_r4_p1000_v80_b0 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v80_b0, file.path(gu_out,
   "sim_b_r4_p1000_v80_b0.rds"))
 
@@ -727,7 +726,7 @@ sim_b_r4_p1000_v80_b0_ps80 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v80_b0_ps80, file.path(gu_out,
   "sim_b_r4_p1000_v80_b0_ps80.rds"))
 
@@ -735,7 +734,7 @@ sim_b_r4_p1000_v80_b0_ps50 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v80_b0_ps50, file.path(gu_out,
   "sim_b_r4_p1000_v80_b0_ps50.rds"))
 
@@ -745,7 +744,7 @@ sim_b_r4_p1000_v80_b25 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v80_b25, file.path(gu_out,
   "sim_b_r4_p1000_v80_b25.rds"))
 #from here
@@ -755,7 +754,7 @@ sim_b_r4_p1000_v80_b25_ps80 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v80_b25_ps80, file.path(gu_out,
   "sim_b_r4_p1000_v80_b25_ps80.rds"))
 st = Sys.time()
@@ -767,7 +766,7 @@ sim_b_r4_p1000_v80_b25_ps50 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v80_b25_ps50, file.path(gu_out,
   "sim_b_r4_p1000_v80_b25_ps50.rds"))
 st = Sys.time()
@@ -780,7 +779,7 @@ sim_b_r4_p1000_v80_b50 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v80_b50, file.path(gu_out,
   "sim_b_r4_p1000_v80_b50.rds"))
 st = Sys.time()
@@ -792,7 +791,7 @@ sim_b_r4_p1000_v80_b50_ps80 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v80_b50_ps80, file.path(gu_out,
   "sim_b_r4_p1000_v80_b50_ps80.rds"))
 st = Sys.time()
@@ -804,7 +803,7 @@ sim_b_r4_p1000_v80_b50_ps50 = run_simulation(
   n, r, p = 1000, vaf = 0.80, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v80_b50_ps50, file.path(gu_out,
   "sim_b_r4_p1000_v80_b50_ps50.rds"))
 st = Sys.time()
@@ -817,7 +816,7 @@ sim_b_r4_p1000_v95_b0 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v95_b0, file.path(gu_out,
   "sim_b_r4_p1000_v95_b0.rds"))
 st = Sys.time()
@@ -829,7 +828,7 @@ sim_b_r4_p1000_v95_b0_ps80 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v95_b0_ps80, file.path(gu_out,
   "sim_b_r4_p1000_v95_b0_ps80.rds"))
 st = Sys.time()
@@ -841,7 +840,7 @@ sim_b_r4_p1000_v95_b0_ps50 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v95_b0_ps50, file.path(gu_out,
   "sim_b_r4_p1000_v95_b0_ps50.rds"))
 st = Sys.time()
@@ -855,7 +854,7 @@ sim_b_r4_p1000_v95_b25 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v95_b25, file.path(gu_out,
   "sim_b_r4_p1000_v95_b25.rds"))
 st = Sys.time()
@@ -867,7 +866,7 @@ sim_b_r4_p1000_v95_b25_ps80 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v95_b25_ps80, file.path(gu_out,
   "sim_b_r4_p1000_v95_b25_ps80.rds"))
 st = Sys.time()
@@ -885,7 +884,7 @@ sim_b_r4_p1000_v95_b25_ps50 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.25, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v95_b25_ps50, file.path(gu_out,
   "sim_b_r4_p1000_v95_b25_ps50.rds"))
 st = Sys.time()
@@ -900,7 +899,7 @@ sim_b_r4_p1000_v95_b50 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = NULL, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = NULL, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v95_b50, file.path(gu_out,
   "sim_b_r4_p1000_v95_b50.rds"))
 st = Sys.time()
@@ -912,7 +911,7 @@ sim_b_r4_p1000_v95_b50_ps80 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.80, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.80, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v95_b50_ps80, file.path(gu_out,
   "sim_b_r4_p1000_v95_b50_ps80.rds"))
 st = Sys.time()
@@ -924,7 +923,7 @@ sim_b_r4_p1000_v95_b50_ps50 = run_simulation(
   n, r, p = 1000, vaf = 0.95, niter = niter, seed = 100,
   model = "grouped", n_groups = r, between = 0.5, strength_decay = 1,
   orthogonal_noise = FALSE,
-  ps = 0.50, rsvd_deflation = rsvd_deflation, print_output = FALSE)
+  ps = 0.50, print_output = FALSE)
 saveRDS(sim_b_r4_p1000_v95_b50_ps50, file.path(gu_out,
   "sim_b_r4_p1000_v95_b50_ps50.rds"))
 st = Sys.time()

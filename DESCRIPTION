@@ -1,8 +1,8 @@
 Package: spcaMethods
 Type: Package
 Title: Conventional SPCA methods
-Version: 0.1.0
-Date: 2026-12-12
+Version: 0.2.0
+Date: 2026-12-31
 Author: person(given = "Giovanni Maria", family = "Merola", email = "merolagio@gmail.com", role = c("aut", "cre"))
 Maintainer: Giovanni Maria Merola <merolagio@gmail.com>
 URL: https://github.com/merolagio/spcaMethods

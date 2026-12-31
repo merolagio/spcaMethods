@@ -34,7 +34,7 @@ Negative eigenvalues within rounding tolerance are set to zero.
 More negative eigenvalues cause an error. #input}
 
 \item{lambda}{ridge penalty (\eqn{\lambda_2}, SpaSM's \code{delta}). 0 gives the
-lasso. Use \code{\link{spca_soft}} for \code{lambda = Inf}. #penalty}
+lasso. Use \code{\link{spca_zou_soft}} for \code{lambda = Inf}. #penalty}
 
 \item{sparse}{\code{"penalty"} or \code{"varnum"}, as in \pkg{elasticnet}.
 #sparsity #penalty}
@@ -93,7 +93,6 @@ preprocessed data with \code{center = FALSE} to avoid the copy.
 }
 \examples{
 \dontrun{
-Rcpp::sourceCpp("spca_zou.cpp")   # not needed when built as a package
 data(pitprops, package = "elasticnet")
 fit = spca_zou(gram = pitprops, n_comps = 6, para = c(0.06, 0.16, 0.1, 0.5, 0.5, 0.5))
 round(100 * fit$pev, 1)           # 28.0 14.0 13.3 7.4 6.8 6.2
