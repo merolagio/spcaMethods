@@ -1,0 +1,489 @@
+% \VignetteIndexEntry{Sparse principal components with spcaMethods}
+% \VignetteEngine{knitr::knitr}
+% \VignetteEncoding{UTF-8}
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[margin=25mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,booktabs,xcolor}
+\definecolor{ink}{HTML}{174862}
+\definecolor{accent}{HTML}{126659}
+\usepackage[colorlinks=true,urlcolor=accent,citecolor=accent,linkcolor=ink]{hyperref}
+\hypersetup{pdftitle={Sparse principal components with spcaMethods}}
+\newcommand{\fn}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\st}{\mathcal S}
+\newcommand{\topic}[1]{\par\medskip{\large\bfseries\color{ink}#1}\par\nobreak}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\emergencystretch}{1.5em}
+\pagestyle{myheadings}
+\markright{\small\textsf{spcaMethods}\hfill Sparse principal components\qquad}
+\raggedbottom
+\begin{document}
+<<setup,include=FALSE>>=
+knitr::opts_chunk$set(echo = TRUE, collapse = TRUE, comment = "#>",
+                      size = "small", error = FALSE, message = FALSE)
+options(width = 70, digits = 4)
+@
+\thispagestyle{plain}
+{\color{accent}\sffamily\bfseries spcaMethods\quad / \quad An introduction\par}
+{\LARGE\bfseries Sparse principal components with \textsf{spcaMethods}\par}
+\section{What do the methods optimise?}
+Let $X$ be the $n\times p$ matrix of centred observations, $S=X^\top X$,
+$W=[w_1,\ldots,w_r]$ the matrix of unit weight vectors and $T=XW$ the
+matrix of components. Write $k_j=\norm{w_j}_0$ for the cardinality of
+$w_j$. We omit the common divisor $n-1$ when measuring variance.
+
+\subsection{Component variance and least squares}
+Most of the methods considered here seek long components subject to
+restrictions on the weights, or penalise the criterion to induce sparsity.
+For a single component $t=Xw$ with at most $k$ active variables the
+variance criterion is
+\[
+ \max_{\norm{w}_2=1,\ \norm{w}_0\le k}
+ \nu(t), \qquad \nu(t)=t^\top t=w^\top Sw .
+\]
+For a given set of $k$ variables the solution is their first PC.
+How well does that component approximate \emph{all} $p$ variables?
+
+In the least squares (LS) approximation $X\simeq ta^\top$, the vector
+$a$ contains the regression coefficients of all the variables on $t$.
+For $t\ne0$, fitting these coefficients gives
+\[
+ \hat a=\frac{X^\top t}{t^\top t},\qquad
+ \min_a\norm{X-ta^\top}_F^2
+ =\norm{X}_F^2-\underbrace{\frac{w^\top S^2w}{w^\top Sw}}_{\mathrm{VEXP}(t)} .
+\]
+The two criteria agree for an eigenvector of $S$. With sparse weights
+they can rank components differently. For example, with $k=1$ and
+standardised variables, every variable has the same variance. LS favours
+the variable with the largest sum of squared correlations with all the
+variables. This distinction also matters when interpreting PEV.
+
+\subsection{Where sparsity enters the fit}
+\begin{center}\small
+\begin{tabular}{@{}ll@{}}
+\toprule
+Approach & Fitting functions \\
+\midrule
+Truncation after PCA & \fn{spca_naive} \\
+Power iterations & \fn{spca_tpower}, \fn{spca_gpower} \\
+Constrained reconstruction & \fn{spca_zou}, \fn{spca_zou_soft}, \\
+ & \fn{spca_zou_seq}, \fn{spca_zou_tune} \\
+Rank-one approximation & \fn{spca_rsvd}, \fn{spca_pma} \\
+\bottomrule
+\end{tabular}
+\end{center}
+\paragraph{Naive truncation.}
+\fn{spca_naive()} retains the $k_j$ entries of the $j$th ordinary PC
+weight vector with largest absolute values, keeping their signs. It sets
+the others to zero and rescales the vector to unit length. The retained
+weights are proportional to the original PC weights even when the first
+PC of the selected variables would give different weights.
+
+\newpage
+\subsection{Deflation and sequential extraction}
+Deflation removes a fitted contribution from the data before extracting
+the next component \cite{mac,camII}. Let $E_0=X$ and $E=E_{j-1}$ be the
+residual matrix after $j-1$ steps. The direction $w_j$ is fitted to $E$.
+Write $s=Ew_j$ for the component of the residual data, which can differ
+from $t_j=Xw_j$.
+
+Two common rules illustrate why the choice of deflation matters.
+For a unit vector $w=w_j$ and $s\ne0$,
+\[
+\begin{aligned}
+ \text{Weight projection}\quad & E_j=E(I-ww^\top)=E-sw^\top,\\
+ \text{LS projection}\quad & E_j=(I-ss^\top/(s^\top s))E=E-s\hat a^\top,
+ \qquad \hat a=E^\top s/(s^\top s).
+\end{aligned}
+\]
+The first rule removes the direction $w$ from every row. The second
+regresses every column on $s$ and keeps the residuals. The first leaves
+variables with zero weights unchanged. The second can modify any variable
+correlated with $s$. Thus even identical first weights can lead to
+different second components. Other methods subtract a fitted rank-one
+term or estimate several directions jointly without deflation.
+
+\subsection{Power iterations}
+\paragraph{TPower \cite{yua}.}
+\fn{spca_tpower()} seeks to maximise $\norm{Ew}_2^2$ under the unit-norm
+and cardinality constraints above. Each iteration starts with the power
+method update for the first PC of $E$. It then truncates the updated
+weights and rescales them to unit length,
+\[
+ z=E^\top(Ew),\qquad w_{\rm new}=H_k(z)/\norm{H_k(z)}_2 .
+\]
+Here $H_k$ keeps the $k$ entries of $z$ with largest absolute values
+and zeros the rest. A discarded variable can re-enter on the next
+iteration. TPower uses weight projection for deflation.
+
+\paragraph{GPower \cite{jou}.}
+\fn{spca_gpower()} searches over unit vectors $u$ in observation space.
+Writing $z=E^\top u$ and $(x)_+=\max(x,0)$, the single-component
+criteria after optimising over the weights are
+\[
+ L_1:\ \max_{\norm{u}_2=1}\sum_i (|z_i|-\gamma)_+^2,\qquad
+ L_0:\ \max_{\norm{u}_2=1}\sum_i (z_i^2-\gamma)_+ .
+\]
+The first shrinks the absolute entries of $z$ by $\gamma$, down to zero.
+The second keeps entries with $z_i^2>\gamma$ unchanged. Multiplying
+these thresholded vectors by $E$ and normalising updates $u$. The
+$L_1$ fit refits weights on the selected variables and uses weight
+projection. The $L_0$ fit subtracts a scaled $uw^\top$. Block GPower
+updates orthogonal search directions jointly without deflation.
+
+\newpage
+\subsection{Sparse PCA by regression}
+The four Zou interfaces use a reconstruction criterion. To see the
+restriction imposed on the LS fit, write the approximation as $XBA^\top$.
+The columns $b_j$ of $B$ give sparse regression coefficients, and the
+columns $a_j$ of $A$ reconstruct the variables from $XB$. Zou, Hastie
+and Tibshirani \cite{zou} require the $a_j$ to be orthonormal. The
+unrestricted LS coefficients on page one need not satisfy this condition.
+
+\paragraph{Elastic net.}
+\fn{spca_zou()} fits the components jointly by minimising
+\[
+ \min_{A^\top A=I,\,B}
+ \norm{X-XBA^\top}_F^2+\lambda_2\norm{B}_F^2+
+ \sum_j\lambda_{1j}\norm{b_j}_1 .
+\]
+Starting with the ordinary PC directions in $A$, the algorithm alternates
+between two problems.
+\begin{enumerate}
+\item With $A$ fixed, regress each $Xa_j$ on $X$ by elastic net,
+\[
+ \min_{b_j}\ \norm{Xa_j-Xb_j}_2^2+
+ \lambda_2\norm{b_j}_2^2+\lambda_{1j}\norm{b_j}_1 .
+\]
+The lasso penalty induces zeros. The ridge penalty stabilises the fit
+when predictors are highly correlated.
+\item With $B$ fixed, find the orthonormal directions that best reconstruct
+$X$ from $XB$. This orthogonal Procrustes step uses the thin singular
+value decomposition $SB=UDV^\top$ and sets $A=UV^\top$.
+\end{enumerate}
+After convergence, normalise each $b_j$ to obtain $w_j=b_j/\norm{b_j}_2$.
+
+\paragraph{Infinite ridge penalty.}
+As $\lambda_2\to\infty$ the coefficients shrink towards zero. Their
+directions have a useful limit \cite[Theorem 5]{zou}. With
+$\mathcal S_\delta(z)_i=\operatorname{sign}(z_i)(|z_i|-\delta)_+$,
+the limiting update in \fn{spca_zou_soft()} is
+\[
+ w_j=\frac{\mathcal S_{\lambda_{1j}/2}(Sa_j)}
+             {\norm{\mathcal S_{\lambda_{1j}/2}(Sa_j)}_2}.
+\]
+Thus soft thresholding replaces the elastic net regressions. Camacho
+et al.\ \cite{camIII} use this simplification for wide data.
+
+\paragraph{Sequential fitting.}
+\fn{spca_zou_seq()} fixes earlier pairs $(a_i,b_i)$ and projects the
+new direction update off the earlier columns of $A$. Orthogonality of
+the $a_j$ does not imply orthogonality of the components $Xw_j$.
+
+\paragraph{Choosing cardinalities.}
+\fn{spca_zou_tune()} keeps earlier cardinalities fixed while refitting
+the directions jointly for each new candidate. All four procedures use
+the original $X$ throughout, without sequential deflation.
+
+\newpage
+\subsection{Sparse rank-one approximations}
+\fn{spca_rsvd()} and \fn{spca_pma()} alternate between a unit left
+factor $u$ and sparse weights. Their updates are closely related.
+
+\paragraph{Shen and Huang \cite{she}.}
+With a lasso penalty, regularised SVD solves
+\[
+ \min_{\norm{u}_2=1,\,b}\ \norm{E-ub^\top}_F^2+2\lambda\norm{b}_1 .
+\]
+The penalty applies to the unnormalised vector $b$. Given $u$, the
+solution is $b=\mathcal S_\lambda(E^\top u)$. Given $b$, the new left
+factor is $Eb/\norm{Eb}_2$. At convergence $w=b/\norm{b}_2$.
+
+\paragraph{Witten, Tibshirani and Hastie \cite{wit}.}
+PMA constrains the sum of absolute weights directly,
+\[
+ \max_{u,w}\ u^\top Ew,\qquad
+ \norm{u}_2\le1,\quad \norm{w}_2\le1,\quad \norm{w}_1\le c .
+\]
+Maximising over $u$ gives $\norm{Ew}_2$, the component length.
+PMA normalises the thresholded weights at each iteration. Since scaling
+the weights cancels when updating $u$, both algorithms use the same step
+\[
+ z=E^\top u,\quad b=\mathcal S_\delta(z),\qquad
+ u_{\rm new}=\frac{Eb}{\norm{Eb}_2}=\frac{Ew}{\norm{Ew}_2}.
+\]
+\paragraph{Choosing the threshold.}
+In the original lasso formulation $\delta=\lambda$ is fixed.
+For cardinality $k$, \fn{spca_rsvd()} uses the $(k+1)$st largest
+absolute entry of $z$ at each update. Ties can leave fewer than $k$
+nonzero weights. PMA starts at $\delta=0$. If the normalised weights
+violate the bound, it finds $\delta$ by bisection so that
+$\norm{b}_1/\norm{b}_2=c$.
+
+\paragraph{Deflation.}
+Both sequential fits subtract $duw^\top$ from $E$. For the same $u$
+and associated soft-thresholded weights $w=b/\norm{b}_2$,
+\[
+ d_{\rm rSVD}=\norm{b}_2,\qquad
+ d_{\rm PMA}=u^\top Ew=w^\top z=\norm{b}_2+\delta\norm{w}_1 .
+\]
+Each retained entry lost $\delta$ in absolute value. PMA recovers that
+shrinkage when fitting the scale, whereas rSVD retains it in the fitted
+term. This difference persists even if both methods select the same
+weights. With orthogonal left factors PMA uses $X$ without deflation.
+
+\paragraph{Fat matrices.}
+For $p>n$, the package provides backends that work in observation space
+to avoid forming a $p\times p$ matrix. For truncated eigendecompositions
+it uses \href{https://spectralib.org/}{Spectra} through \fn{RSpectra}.
+
+\newpage
+\section{Fitting sparse components to the Holzinger data}
+The Holzinger data contain standardised scores on twelve tests for 145
+pupils at the Grant-White school. The tests belong to four scales, spatial
+(SPL), verbal (VBL), speed (SPD) and mathematical (MTH). We label each
+test by its scale and position within the scale. The columns are already
+centred and scaled. We request cardinalities four and three for the first
+two components wherever the method allows this.
+<<data>>=
+library(spcaMethods)
+X = as.matrix(spca::holzinger)
+scales = spca::holzinger_scales
+colnames(X) = paste0(scales, rep(1:3, 4))
+k = c(4, 3)
+@
+\subsection{Which tests survive truncation?}
+We first truncate the two leading PCs. Each column of \fn{weights}
+contains one weight per test. The small function below lists the tests
+with nonzero weights for each component, so we can see which tests recur.
+<<naive>>=
+selected = function(fit) {
+  apply(fit$weights, 2, function(w)
+    paste(colnames(X)[w != 0], collapse = " "))
+}
+naive = spca_naive(X, n_comps = 2, fixed_cardinality = k)
+selected(naive)
+@
+All three verbal tests enter the first component along with the third
+mathematical test. The third verbal test also enters the second component.
+To obtain the two component scores for each pupil we multiply the test
+scores by the weights. Here are the first three pupils.
+<<scores>>=
+head(X %*% naive$weights, 3)
+@
+\paragraph{Keeping tests from the same scale together.}
+Suppose each component should use just one scale. Passing the scale
+labels in \fn{variable_groups} pairs a PC with the group having the
+largest mean absolute weight across the available PC--group pairs.
+Both are removed from consideration and the pairing continues.
+<<groups>>=
+grouped = spca_naive(X, variable_groups = scales)
+selected(grouped)
+@
+The four groups now supply one component each. Their order follows the
+pairing, which can differ from the column order in $X$.
+
+\newpage
+\subsection{Selecting tests during power iterations}
+\paragraph{TPower.}
+We again request four tests for the first component and three for the
+second. This time the algorithm can revise the selection as it updates
+the weights. We print both selections to compare them directly.
+<<tpower>>=
+tp = spca_tpower(X, cardinality = k, n_comps = 2)
+rbind(naive = selected(naive), TPower = selected(tp))
+@
+The first component uses the same four tests in both fits. For the second,
+TPower selects one spatial, one speed and one mathematical test.
+The two procedures differ both in when they truncate the weights and
+in the matrix used to compute the second component.
+
+\paragraph{GPower with an $L_1$ penalty.}
+We now let the penalty determine the cardinality. We start from a leading
+left singular vector and use a soft threshold equal to 0.45 times the
+largest column norm of the current matrix. Increasing \fn{rho} generally
+leaves fewer active variables. We inspect the resulting cardinalities.
+<<gpower>>=
+gp = spca_gpower(X, rho = 0.45, n_comps = 2,
+                 initialization = "pca")
+gp$cardinality
+@
+\paragraph{Fitting two directions together.}
+To illustrate block extraction, we switch to the $L_0$ penalty.
+Here \fn{rho} multiplies the largest \emph{squared} column norm and the
+cutoff applies to squared inner products. The same numerical value of
+\fn{rho} therefore has different meanings under the two penalties.
+
+The block algorithm supplies the first starting direction. We provide
+the second left singular vector of $X$ as the additional direction.
+Using \fn{drop = FALSE} keeps it as a one-column matrix.
+<<block>>=
+U = svd(X, nu = 2, nv = 0)$u
+block = spca_gpower(X, rho = 0.15, n_comps = 2,
+                    penalty = "l0", block = TRUE,
+                    init = U[, 2, drop = FALSE])
+block$cardinality
+@
+The orthogonality constraint applies to the two search directions.
+It does not guarantee that the two columns of $XW$ are uncorrelated.
+
+\newpage
+\subsection{Fitting the regression models}
+\paragraph{Specifying cardinalities in the elastic net fit.}
+We fit two components jointly. With \fn{sparse = "varnum"}, the entries
+of \fn{para} specify the requested cardinalities. The default interpretation
+of \fn{para} is a set of lasso penalties. The separate argument
+\fn{lambda} controls the ridge penalty and setting it to zero gives the
+lasso. We skip centring because the test scores are already centred.
+<<zou>>=
+zou = spca_zou(X, n_comps = 2, para = k, sparse = "varnum",
+               center = FALSE)
+selected(zou)
+@
+\paragraph{Using the infinite-ridge limit.}
+The soft-thresholding interface follows the signed convention used in
+SpaSM \cite{sjo}. A negative integer in \fn{stop} requests that
+cardinality in absolute value. A positive value specifies the threshold
+itself and zero leaves the update unthresholded. We use $-4$ and $-3$
+to reproduce the cardinality requests above.
+<<soft>>=
+soft = spca_zou_soft(X, n_comps = 2, stop = -k)
+selected(soft)
+@
+The first set of tests is unchanged. The second component now contains
+all three speed tests.
+
+\paragraph{Fixing earlier components.}
+To keep the first fit unchanged when adding the second component we fit
+sequentially, supplying the desired cardinalities in \fn{card}.
+<<sequential>>=
+seqfit = spca_zou_seq(X, n_comps = 2, card = k)
+selected(seqfit)
+@
+\paragraph{Choosing cardinalities automatically.}
+With \fn{method = "Z"}, we ask for at least 90\% of the cumulative
+component variance of the corresponding ordinary PCs, using the QR
+adjustment below. We inspect the selected cardinalities and the achieved
+ratios after one and two components. The alternative \fn{method = "C"}
+uses a reconstruction criterion \cite{camIII}.
+<<tuning>>=
+tuned = spca_zou_tune(X, n_comps = 2, method = "Z", alpha = 0.9)
+tuned$cardinality
+round(cumsum(tuned$pev) / tuned$pev_pca, 3)
+@
+The 90\% target requires eleven tests for the first component in this fit.
+
+\newpage
+\subsection{Fitting rank-one approximations}
+\paragraph{rSVD with specified cardinalities.}
+We first use the same cardinalities as for naive truncation. Listing the
+tests shows whether changing the fitting criterion affects the selection
+even when each component uses the same number of variables.
+<<rsvd>>=
+rs = spca_rsvd(X, n_comps = 2, cardinality = k)
+rbind(naive = selected(naive), rSVD = selected(rs))
+@
+Both first components include all the verbal tests. The fourth test
+changes from MTH3 to MTH1.
+
+\paragraph{Allowing a small loss in component variance.}
+Alternatively, we can ask how many weights can be set to zero.
+The grid specifies numbers of \emph{zero} weights. With twelve tests,
+the candidates below have cardinalities 12, 9, 7 and 5.
+At each stage we allow a 5\% decrease in cumulative PEV computed with
+orthogonalised weights, relative to leaving the current component
+unrestricted.
+<<grid>>=
+auto = spca_rsvd(X, n_comps = 2, drop = 0.05,
+                 n_zeros_grid = c(0, 3, 5, 7))
+auto$cardinality
+@
+The first component retains all twelve tests. At the second stage even
+the sparsest candidate meets the criterion.
+
+\paragraph{PMA with a common bound on the weights.}
+For a unit vector of twelve weights, the sum of absolute weights ranges
+from 1 for a single active test to $\sqrt{12}$ for twelve weights of
+equal magnitude. We impose an upper bound of 1.8 on both components and
+allow up to 500 iterations for convergence. We inspect the selected tests
+and check the sums of absolute weights.
+<<pma>>=
+pm = spca_pma(X, sumabsv = 1.8, n_comps = 2, iter_max = 500)
+selected(pm)
+colSums(abs(pm$weights))
+@
+The same bound gives five tests for the first component and four for
+the second. With \fn{orth = TRUE}, PMA instead works on the original
+$X$ and requires the successive left factors $u$ to be orthogonal.
+These factors are distinct from the components $Xw$.
+
+\newpage
+\section{Measures of component variance}
+For a unit weight vector $w_j$, the component $t_j=Xw_j$ has squared
+length $t_j^\top t_j$. Dividing by $n-1$ gives its sample variance.
+Dividing the squared length by $\norm{X}_F^2$ gives its variance as a
+proportion of the total variance of the variables. The common divisor
+$n-1$ cancels in this ratio.
+
+We use the naive fit to illustrate three ways of computing PEV. The
+two components share a verbal test. It matters whether we adjust the
+components or their weights before measuring their lengths.
+\begin{description}
+\item[\fn{vanilla}] Use the squared lengths of the original components.
+\item[\fn{qr}] Remove from each component its projection onto the earlier
+components and use the squared length of the residual.
+\item[\fn{weights}] Remove from each weight vector its projection onto
+the earlier weights, rescale it to unit length and form the component
+with $X$. Use the squared length of this new component.
+\end{description}
+We request cumulative values for all three measures and multiply by
+100 to report percentages. Row two includes both components.
+<<pev>>=
+types = c("vanilla", "qr", "weights")
+round(100 * sapply(types, function(type)
+  compute_pev(naive$weights, X, type = type, cumulative = TRUE)), 2)
+@
+All three agree for the first component. For two components the QR
+adjustment reduces the sum from 33.04 to 32.90\%, whereas orthogonalising
+the weights raises it to 34.23\%. Variance explained (VEXP) answers a
+different question. It measures the squared length of the projection of
+$X$ onto the span of the components, relative to $\norm{X}_F^2$ when
+expressed as a proportion.
+
+\newpage
+\begingroup\small
+\begin{thebibliography}{Shen and Huang 2008}
+\bibitem[Mackey 2009]{mac} Mackey, L. (2009). Deflation methods for sparse PCA.
+\emph{Advances in Neural Information Processing Systems}, 21, 1017--1024.
+\bibitem[Camacho et al. 2021]{camII} Camacho, J., Smilde, A.~K., Saccenti, E., Westerhuis, J.~A. and Bro, R. (2021).
+All sparse PCA models are wrong, but some are useful. Part II: Limitations and problems of deflation.
+\emph{Chemometrics and Intelligent Laboratory Systems}, 208, 104212.
+\setlength{\itemsep}{2pt}
+\bibitem[Yuan and Zhang 2013]{yua} Yuan, X.-T. and Zhang, T. (2013).
+\href{https://www.jmlr.org/papers/v14/yuan13a.html}{Truncated power method for sparse eigenvalue problems}.
+\emph{Journal of Machine Learning Research}, 14, 899--925.
+\bibitem[Zou et al. 2006]{zou} Zou, H., Hastie, T. and Tibshirani, R. (2006).
+\href{https://doi.org/10.1198/106186006X113430}{Sparse principal component analysis}.
+\emph{Journal of Computational and Graphical Statistics}, 15, 265--286.
+\bibitem[Sj\"ostrand et al. 2018]{sjo} Sj\"ostrand, K., Clemmensen, L.~H., Larsen, R., Einarsson, G. and Ersb{\o}ll, B. (2018).
+\href{https://doi.org/10.18637/jss.v084.i10}{SpaSM: A MATLAB toolbox for sparse statistical modeling}.
+\emph{Journal of Statistical Software}, 84(10), 1--37.
+\bibitem[Shen and Huang 2008]{she} Shen, H. and Huang, J.~Z. (2008).
+\href{https://doi.org/10.1016/j.jmva.2007.06.007}{Sparse principal component analysis via regularized low rank matrix approximation}.
+\emph{Journal of Multivariate Analysis}, 99, 1015--1034.
+\bibitem[Witten et al. 2009]{wit} Witten, D.~M., Tibshirani, R. and Hastie, T. (2009).
+\href{https://doi.org/10.1093/biostatistics/kxp008}{A penalized matrix decomposition, with applications to sparse principal components and canonical correlation analysis}.
+\emph{Biostatistics}, 10, 515--534.
+\bibitem[Journ\'ee et al. 2010]{jou} Journ\'ee, M., Nesterov, Y., Richt\'arik, P. and Sepulchre, R. (2010).
+\href{https://www.jmlr.org/papers/v11/journee10a.html}{Generalized power method for sparse principal component analysis}.
+\emph{Journal of Machine Learning Research}, 11, 517--553.
+\bibitem[Camacho et al. 2025]{camIII} Camacho, J., Smilde, A.~K., Saccenti, E., Westerhuis, J.~A. and Bro, R. (2025).
+\href{https://doi.org/10.1016/j.chemolab.2025.105498}{All sparse PCA models are wrong, but some are useful. Part III: Model interpretation}.
+\emph{Chemometrics and Intelligent Laboratory Systems}, 266, 105498.
+\end{thebibliography}
+\endgroup
+\end{document}
+

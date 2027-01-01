@@ -96,6 +96,7 @@ struct Fit {
   VectorXd u, v;
   double l;
   int iter;
+  bool converged;
 };
 
 Fit fit_component(const Residual& R, const VectorXd& u0, int nz,
@@ -104,8 +105,6 @@ Fit fit_component(const Residual& R, const VectorXd& u0, int nz,
   f.u = u0;
   VectorXd Xu(R.X.cols()), Xv(R.X.rows()), u_old;
   R.tmul(f.u, Xu);                                   // R'u = d1 v1
-  // threshold for nz zero loadings (l = 0 when nz = 0)
-  f.l = nz > 0 ? kth_smallest_abs(Xu, nz) : 0.0;
 
   // alternate (a) v = h_l(R'u) and (b) u = R v / ||R v||
   f.iter = 0;
@@ -113,11 +112,9 @@ Fit fit_component(const Residual& R, const VectorXd& u0, int nz,
   while (dif > eps && f.iter < iter_max) {
     if (f.iter % 32 == 0) Rcpp::checkUserInterrupt();
     ++f.iter;
+    // threshold for nz zero loadings (l = 0 when nz = 0), reset every time
+    f.l = nz > 0 ? kth_smallest_abs(Xu, nz) : 0.0;
     f.v = soft(Xu, f.l);                             // (a); Xu = R'u_old
-    if (nz > 0 && (f.v.array() == 0.0).count() != nz) {
-      f.l = kth_smallest_abs(Xu, nz);
-      f.v = soft(Xu, f.l);
-    }
     R.selected(f.v, Xv);
     if (!(Xv.norm()>0)) Rcpp::stop("Zero rSVD update. Check rank and tied weights.");                                  // (b)
     u_old = f.u;
@@ -125,6 +122,7 @@ Fit fit_component(const Residual& R, const VectorXd& u0, int nz,
     R.tmul(f.u, Xu);                                 // R'u_new, reused in (a)
     dif = (f.u - u_old).norm();
   }
+  f.converged = dif <= eps;
   return f;
 }
 
@@ -147,6 +145,7 @@ Rcpp::List spca_rsvd_cpp(const Eigen::Map<Eigen::MatrixXd> X,
   MatrixXd V(p, m), cpev_grid(ng, m);
   VectorXd lambda(m), d(m), cpev_k(m);
   Rcpp::IntegerVector iterations(m), zeros(m);
+  Rcpp::LogicalVector converged(m);
 
   for (Index c = 0; c < m; ++c) {
     // 1. start: leading singular vector of the residual
@@ -175,6 +174,7 @@ Rcpp::List spca_rsvd_cpp(const Eigen::Map<Eigen::MatrixXd> X,
     lambda(c) = f.l;
     iterations[c] = f.iter;
     zeros[c] = nz;
+    converged[c] = f.converged;
 
     R.deflate(f.u, f.v);
   }
@@ -186,7 +186,8 @@ Rcpp::List spca_rsvd_cpp(const Eigen::Map<Eigen::MatrixXd> X,
                             Rcpp::Named("n_zeros") = zeros,
                             Rcpp::Named("cpev") = cpev_k,
                             Rcpp::Named("cpev_grid") = cpev_grid,
-                            Rcpp::Named("iterations") = iterations);
+                            Rcpp::Named("iterations") = iterations,
+                            Rcpp::Named("converged") = converged);
 }
 
 // PMA::SPC for complete, column-centred data. The two extractors share
@@ -292,6 +293,14 @@ Rcpp::List spca_pma_cpp(const Eigen::Map<Eigen::MatrixXd> X,
     if(orth) R.U.col(j)=u;
     else R.deflate(u,d(j)*v);
   }
+  // Sign convention: the first nonzero weight of each component is positive.
+  // u flips with v, so d and the fitted term d u v' are unchanged.
+  for(int j=0;j<m;++j)
+    for(int i=0;i<p;++i)
+      if(V(i,j)!=0) {
+        if(V(i,j)<0) { V.col(j)*=-1; R.U.col(j)*=-1; }
+        break;
+      }
   return Rcpp::List::create(Rcpp::Named("V")=V,Rcpp::Named("U")=R.U,
     Rcpp::Named("cpev")=pev::cumulative(pev::weights(X,V,scale*scale)),
     Rcpp::Named("d")=d,Rcpp::Named("lambda")=lambda,

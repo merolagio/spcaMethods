@@ -9,9 +9,9 @@
 #' The degree of sparsity is either
 #' \itemize{
 #'   \item fixed by \code{cardinality} for each component;
-#'   \item or, when \code{cardinality = NULL}, chosen by the ad hoc rule of Shen and
-#'     Huang (2008, Algorithm 3): for component k, the CPEV of the first k
-#'     components is computed for each number of zeros j in
+#'   \item or, when \code{cardinality = NULL}, chosen by the ad hoc rule of 
+#'   Shen and Huang (2008, Algorithm 3): for component k, the CPEV of the 
+#'   first k components is computed for each number of zeros j in
 #'     \code{n_zeros_grid}, and the largest j is kept whose CPEV is at least
 #'     \code{(1 - drop)} times the CPEV at j = 0 (the paper suggests a drop of
 #'     5\% or 10\%). Earlier components keep the sparsity already chosen.
@@ -37,23 +37,29 @@
 #'   \item Weights are returned with unit length; MATLAB scales them by
 #'     \eqn{d_1}.
 #'   \item \code{cardinality} can differ between components.
+#'   \item MATLAB keeps the previous threshold while it still gives the
+#'     requested number of zeros; here it is reset at every iteration.
 #' }
 #'
 #' @param X numeric matrix, \eqn{n \times p}: observations in rows, variables
 #'   in columns. Must be column-centred. #input
-#' @param n_comps number of components. #components
-#' @param cardinality Number of nonzero weights per component, recycled to
-#'   length \code{n_comps}. The default \code{NULL} uses the CPEV rule.
+#' @param n_comps \code{[1L]} Number of components. #components
+#' @param cardinality \code{[NULL]} Number of nonzero weights per component,
+#'   recycled to length \code{n_comps}. If \code{NULL}, use the CPEV rule.
 #'   #sparsity
-#' @param drop largest relative drop of CPEV from its value at j = 0 allowed
-#'   by the ad hoc rule. Ignored when \code{cardinality} is given.
+#' @param drop \code{[0.05]} Largest relative decrease in CPEV allowed by
+#'   the ad hoc rule, measured from the value at \eqn{j = 0}.
+#'   Ignored when \code{cardinality} is given.
 #'   #sparsity #vexp
-#' @param n_zeros_grid numbers of zeros tried by the ad hoc rule; 0 is always
-#'   added. The default \code{0:(ncol(X) - 1)} costs one fit of Algorithm 1
+#' @param n_zeros_grid \code{[NULL]} Numbers of zero weights tried by the
+#'   ad hoc rule. Zero is always included. If \code{NULL}, the grid is
+#'   \code{0:(ncol(X) - 1)}. This requires one fit of Algorithm 1
 #'   per value and component, so a coarser grid is advisable for large p.
 #'   Ignored when \code{cardinality} is given. #sparsity
-#' @param iter_max maximum number of iterations per component. #computation
-#' @param eps tolerance on the change of the unit vector u between iterations.
+#' @param iter_max \code{[5000L]} Maximum number of iterations per component.
+#'   #computation
+#' @param eps \code{[1e-7]} Tolerance on the Euclidean norm of the change
+#'   in the unit vector \eqn{u} between successive iterations.
 #'   #computation
 #'
 #' @return an object of class \code{c("cspca", "spca", "list")} with
@@ -74,6 +80,8 @@
 #'   \item{cpev_grid}{ad hoc rule only: CPEV for each value of
 #'     \code{n_zeros_grid} (rows) and component (columns).}
 #'   \item{iterations}{iterations used for each component.}
+#'   \item{converged}{whether each component converged within
+#'     \code{iter_max} iterations; a warning names those that did not.}
 #'   \item{method_name}{short label of the method, \code{"rSVD"}.}
 #'   \item{method_descrip}{one-line description of the method.}
 #'
@@ -93,7 +101,7 @@
 #'
 #' @export
 spca_rsvd = function(X, n_comps = 1L, cardinality = NULL, drop = 0.05,
-                     n_zeros_grid = NULL, iter_max = 1000L, eps = 1e-7) {
+                     n_zeros_grid = NULL, iter_max = 5000L, eps = 1e-7) {
   if (!exists("compute_pev", mode = "function"))
     compute_pev = utils::getFromNamespace("compute_pev", "spcaMethods")
   tryCatch({
@@ -129,13 +137,17 @@ spca_rsvd = function(X, n_comps = 1L, cardinality = NULL, drop = 0.05,
   }
   fit = .spca_rsvd_cpp(X, n_zeros, n_zeros_grid, as.double(drop),
                        as.integer(iter_max), as.double(eps))
+  if (any(!fit$converged))
+    warning("spca_rsvd did not converge for component(s) ",
+            paste(which(!fit$converged), collapse = ", "), call. = FALSE)
   W = fit$V
   dimnames(W) = list(colnames(X), paste0("sPC", seq_len(n_comps)))
   structure(list(
     weights = W, n_comps = n_comps, cardinality = colSums(W != 0),
     pev = compute_pev(W, X), own_pev = fit$cpev, U = fit$U, d = fit$d,
     lambda = fit$lambda, n_zeros = fit$n_zeros, cpev_grid = fit$cpev_grid,
-    iterations = fit$iterations, method_name = "rSVD",
+    iterations = fit$iterations, converged = fit$converged,
+    method_name = "rSVD",
     fitting_function = "spca_rsvd",
     method_descrip = paste0("sPCA-rSVD (Shen and Huang 2008), soft ",
                             "thresholding, ",

@@ -82,13 +82,16 @@ Rcpp::List spca_zou_soft_cpp(const Eigen::Map<Eigen::MatrixXd> X, int K,
     for (int k = 0; k < K; ++k) {
       VectorXd AXX = X.transpose() * (X * A.col(k));
       double thr = stop(k);
-      if (stop(k) < 0 && -stop(k) < m) {  // keep the -stop(k) largest |AXX|
-        // 0-based index of the (pos+1)-th largest
-        const int pos = (int)(-std::floor(stop(k)));
-        for (int i = 0; i < m; ++i) work[i] = std::abs(AXX(i));
-        std::nth_element(work.begin(), work.begin() + pos, work.end(),
-                         std::greater<double>());
-        thr = work[pos];
+      if (stop(k) < 0) {  // keep the -stop(k) largest |AXX|
+        thr = 0.0;        // all of them when -stop(k) >= m
+        if (-std::floor(stop(k)) < m) {
+          // 0-based index of the (pos+1)-th largest
+          const int pos = (int)(-std::floor(stop(k)));
+          for (int i = 0; i < m; ++i) work[i] = std::abs(AXX(i));
+          std::nth_element(work.begin(), work.begin() + pos, work.end(),
+                           std::greater<double>());
+          thr = work[pos];
+        }
       }
       B.col(k) = AXX.array().sign() * (AXX.array().abs() - thr).max(0.0);
       double nb = B.col(k).norm();

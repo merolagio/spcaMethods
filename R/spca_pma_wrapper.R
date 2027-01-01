@@ -9,14 +9,16 @@
 #'   variables in columns. #input
 #' @param sumabsv Scalar L1 bound between 1 and the square root of the
 #'   number of columns. #sparsity
-#' @param n_comps Number of components. #components
-#' @param orth If true, project each left factor off previous left factors.
+#' @param n_comps \code{[1L]} Number of components. #components
+#' @param orth \code{[FALSE]} If \code{TRUE}, project each left factor onto
+#'   the orthogonal complement of the preceding left factors.
 #'   This does not guarantee orthogonality of the scores XW. #extraction
-#' @param iter_max Maximum number of updates per component. #computation
-#' @param eps Absolute tolerance for L1 change in unit weights and, for
-#'   projected updates, the left factor. #computation
-#' @param initial_vectors Optional numeric matrix with one nonzero starting
-#'   vector per component, in columns. By default use the leading right
+#' @param iter_max \code{[100L]} Maximum number of updates per component.
+#'   #computation
+#' @param eps \code{[1e-7]} Absolute tolerance for the L1 change in unit
+#'   weights and, for projected updates, the left factor. #computation
+#' @param initial_vectors \code{[NULL]} Numeric matrix with one nonzero
+#'   starting vector per column. If \code{NULL}, use the leading right
 #'   singular vectors of the original data. #initialization
 #' @details For ordinary extraction each fitted term is subtracted implicitly
 #'   using the coefficient \eqn{d=u^T E v} for the current residual E.
@@ -25,6 +27,8 @@
 #'   Each update chooses a soft threshold by bisection. Tied maxima at
 #'   extremely tight bounds are resolved in column order. A warning identifies
 #'   components that reached the iteration limit before convergence.
+#'   Signs are fixed so that the first nonzero weight of each component is
+#'   positive; the left factor is flipped with it.
 #' @return A cspca object inheriting from spca, with unit weights, n_comps,
 #'   cardinality, adjusted per-component pev from \code{\link{compute_pev}},
 #'   cumulative weight-projection PEV in own_pev, left factors U, fitted coefficients d, thresholds lambda, iterations,
@@ -38,7 +42,7 @@
 #' fit$cardinality
 #' @export
 spca_pma = function(X, sumabsv, n_comps = 1L, orth = FALSE,
-                    iter_max = 20L, eps = 1e-7, initial_vectors = NULL) {
+                    iter_max = 100L, eps = 1e-7, initial_vectors = NULL) {
   X = .matrix_double(X)
   if (!is.double(X) || !length(X)) stop("X must be a nonempty numeric matrix")
   p = ncol(X)

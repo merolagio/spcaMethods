@@ -213,15 +213,15 @@ spca_gpower = function(X, rho, n_comps = 1L, penalty = c("l1", "l0"),
 #' \dontrun{
 #' X = scale(matrix(rnorm(30 * 200), 30))
 #' U = svd(X, nu = 3, nv = 0)$u
-#' fit1 = gpower_su(X, 0.5, U[, 1])                # PCA start
-#' fit2 = gpower_su(X, 0.55, fit1$x)               # warm start at a larger rho
+#' fit1 = spca_gpower_su(X, 0.5, U[, 1])           # PCA start
+#' fit2 = spca_gpower_su(X, 0.55, fit1$x)          # warm start at a larger rho
 #' X2 = X - fit1$y %*% t(fit1$z)                   # deflate, then fit component 2
-#' fit3 = gpower_su(X2, 0.5, U[, 2])
+#' fit3 = spca_gpower_su(X2, 0.5, U[, 2])
 #' }
 #'
-#' @export
-gpower_su = function(X, rho, x0, penalty = c("l1", "l0"), iter_max = 1000L,
-                     eps = 1e-4) {
+#' @noRd
+spca_gpower_su = function(X, rho, x0, penalty = c("l1", "l0"), iter_max = 1000L,
+                          eps = 1e-4) {
   penalty = match.arg(penalty)
   soft = function(a, t) sign(a) * pmax(abs(a) - t, 0)
   vnorm = function(a) sqrt(sum(a^2))

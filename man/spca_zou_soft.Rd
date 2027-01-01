@@ -20,8 +20,8 @@ spca_zou_soft(
 \item{n_comps}{number of components. #components}
 
 \item{stop}{per component: a negative value \code{-k} keeps the \code{k} largest
-weights; a non-negative value is the soft threshold. Recycled to length
-\code{n_comps}. #sparsity}
+weights (all of them when \code{k >= ncol(X)}); a non-negative value is
+the soft threshold. Recycled to length \code{n_comps}. #sparsity}
 
 \item{gram}{optional cross-product matrix \eqn{X'X}, used instead of \code{X}
 via its positive semidefinite square root.

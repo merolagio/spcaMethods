@@ -136,8 +136,8 @@ spca_zou = function(X = NULL, n_comps = 1L, para, gram = NULL, lambda = 1e-6,
 #'   #input
 #' @param n_comps number of components. #components
 #' @param stop per component: a negative value \code{-k} keeps the \code{k} largest
-#'   weights; a non-negative value is the soft threshold. Recycled to length
-#'   \code{n_comps}. #sparsity
+#'   weights (all of them when \code{k >= ncol(X)}); a non-negative value is
+#'   the soft threshold. Recycled to length \code{n_comps}. #sparsity
 #' @param gram optional cross-product matrix \eqn{X'X}, used instead of \code{X}
 #'   via its positive semidefinite square root.
 #'   Negative eigenvalues within rounding tolerance are set to zero.
